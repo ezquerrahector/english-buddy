@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1012">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EnglishBuddy">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>EnglishBuddy</title>
 <meta name="claude:search" content="App móvil para aprender inglés con humor de series de comedia. Escenas con audio y subtítulos, ejercicios de completar, dictado y repetir en voz alta, tutor de conversación por voz con IA, frases guardadas con repaso y progreso diario. Interfaz oscura con subtítulos amarillos.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -106,7 +114,7 @@ mark.k{background:transparent;color:var(--sub);text-decoration:underline dotted 
 .blank.no{color:var(--bad);border-color:var(--bad)}
 textarea.dict{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit;font-size:16px;padding:10px 12px;resize:vertical;min-height:64px}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}
-.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:6px;margin-top:10px}
 .modes .chip{padding:0 4px;text-align:center}
 
 /* Chat */
@@ -161,6 +169,18 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 .vform label{font-size:.9rem;font-weight:700}
 .vform input{background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:0 14px;min-height:48px;font:inherit;font-size:16px;width:100%;min-width:0}
 .vform .dict{width:100%;min-width:0}
+
+.stage{display:grid;gap:10px;margin:14px 0}
+.st{max-width:90%;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);display:grid;gap:4px;min-width:0}
+.st.o{justify-self:start;border-bottom-left-radius:4px}
+.st.me{justify-self:end;border-bottom-right-radius:4px;background:var(--surface-2)}
+.st.end{justify-self:stretch;max-width:100%;border-style:dashed}
+.st .who{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.turn{border:2px solid var(--tally);border-radius:16px;padding:14px;display:grid;gap:10px;background:var(--surface);margin-bottom:16px;scroll-margin-bottom:96px}
+.turn input{background:var(--bg);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:0 16px;min-height:44px;font:inherit;font-size:16px;flex:1;min-width:0}
+.act .chip{min-height:40px}
+.inst{border-color:var(--tally);margin-bottom:6px}
+.inst p{margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -311,6 +331,8 @@ let cur={id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1};
 let rev={on:false,q:[],i:0,flip:false};
 let chat=[],chatUI=[];
 let delArm=0,vbusy=false,prefill='';
+let act={me:'',on:false,hard:false,scores:[],turn:null,lis:false};
+let installEv=null;
 /* Biblioteca: solo fuentes con permiso de uso libre. El texto de cada escena lo pegas tú una vez. */
 const LIB=[
  {t:'His Girl Friday (1940)',lv:'B2+',nota:'Comedia clásica de periodistas, hablada muy rápido y con acento de los años 30. Película de dominio público alojada en Internet Archive. Es larga: elige un momento y pega su texto.',use:'https://archive.org/details/HisGirlFriday-1940',src:'https://archive.org/details/HisGirlFriday-1940'},
@@ -333,7 +355,51 @@ function voiceFor(who){
   const us=voices.filter(v=>/en[-_]US/i.test(v.lang));const pool=us.length?us:voices;
   let h=0;for(const c of String(who))h+=c.charCodeAt(0);return pool[h%pool.length];
 }
-function say(text,{who='',rate}={}){
+/* Voz natural: OpenAI TTS, una voz por personaje, guardada en el dispositivo para no pagar dos veces la misma frase */
+const AU=new Audio();AU.preload='auto';
+const FEM=['coral','nova','shimmer','sage'],MAS=['onyx','echo','ash','verse'];
+const NG={Alex:'f',Sam:'m',Dana:'f',Marcus:'m',Priya:'f',Walt:'m',Lena:'f',Eli:'m',Jo:'f','Ms. Reed':'f',Tom:'m'};
+function sexOf(sc,name,k){const g=(sc&&sc.gender&&sc.gender[name])||NG[name];return g==='f'||g==='m'?g:(k%2===0?'f':'m')}
+function voiceId(who,sc){
+  if(who==='Alex'||!sc)return 'coral';
+  const sp=[...new Set(sc.lines.map(l=>l.w))];const idx=Math.max(0,sp.indexOf(who));
+  const sex=sexOf(sc,who,idx);let n=0;
+  for(let k=0;k<idx;k++)if(sexOf(sc,sp[k],k)===sex)n++;
+  return (sex==='f'?FEM:MAS)[n%4];
+}
+const TTS_STYLE='You are an expressive actor in a comedy TV series, speaking casual American English like a real person in conversation. Warm and lively, with natural rhythm and comic timing. Never sound like a narrator, a teacher or an assistant.';
+let dbp=null,ttsDown=false,sayTok=0,playing=null;
+const urls=new Map();
+function idb(){if(dbp)return dbp;dbp=new Promise(res=>{try{const r=indexedDB.open('eb-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return dbp}
+async function cget(k){const db=await idb();if(!db)return null;return new Promise(res=>{try{const q=db.transaction('a').objectStore('a').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})}
+async function cput(k,v){const db=await idb();if(!db)return;try{db.transaction('a','readwrite').objectStore('a').put(v,k)}catch(e){}}
+async function fetchTTS(text,voice,e){
+  const call=m=>fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
+    body:JSON.stringify(Object.assign({model:m,voice,input:text,response_format:'mp3'},m==='gpt-4o-mini-tts'?{instructions:TTS_STYLE+(e?' Right now the character sounds '+e+'.':'')}:{}))});
+  let r=await call(S.ttsModel||'gpt-4o-mini-tts');
+  if(!r.ok&&(r.status===400||r.status===404)&&(S.ttsModel||'gpt-4o-mini-tts')==='gpt-4o-mini-tts'){S.ttsModel='tts-1';save();r=await call('tts-1')}
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(x){}const er=new Error(m||'Error '+r.status);er.status=r.status;throw er}
+  return r.blob();
+}
+function audioURL(text,voice,e){
+  const k=voice+'|'+(e||'')+'|'+text;
+  if(!urls.has(k)){
+    const p=(async()=>{let b=await cget(k);if(!b){b=await fetchTTS(text,voice,e);cput(k,b)}return URL.createObjectURL(b)})();
+    p.catch(()=>urls.delete(k));urls.set(k,p);
+  }
+  return urls.get(k);
+}
+const neuralOn=()=>!!S.key&&S.neural!==false&&!ttsDown;
+function prefetch(L,sc){if(neuralOn())audioURL(L.en,voiceId(L.w,sc),L.e).catch(()=>{})}
+function playURL(u,rate){
+  return new Promise(res=>{
+    AU.onended=()=>{playing=null;res(true)};AU.onerror=()=>{playing=null;res(false)};
+    AU.src=u;AU.defaultPlaybackRate=rate;AU.playbackRate=rate;AU.preservesPitch=true;AU.webkitPreservesPitch=true;
+    playing={res};const p=AU.play();if(p&&p.catch)p.catch(()=>{playing=null;res(false)});
+  });
+}
+function haltAudio(){AU.onended=null;AU.onerror=null;try{AU.pause()}catch(e){}if(playing){const p=playing;playing=null;p.res(false)}if(synth)synth.cancel()}
+function saySynth(text,{who='',rate}={}){
   return new Promise(res=>{
     if(!synth){toast('Tu navegador no tiene voz para leer en inglés.');res(false);return}
     synth.cancel();
@@ -347,7 +413,28 @@ function say(text,{who='',rate}={}){
     synth.speak(u);
   });
 }
-function stopAudio(){playTok++;if(synth)synth.cancel();cur.playing=false;cur.ix=-1;statusId++;setStatus(null)}
+async function say(text,o={}){
+  const {who='',rate,e}=o;const sc=o.sc||(view==='escena'?curSc():null);
+  haltAudio();const my=++sayTok;
+  if(neuralOn()){
+    try{
+      setStatus('Preparando la voz…');
+      const u=await audioURL(text,voiceId(who,sc),e);
+      if(my!==sayTok)return false;
+      setStatus('Reproduciendo');
+      const ok=await playURL(u,rate||S.rate);
+      if(my===sayTok)setStatus(null);
+      return ok;
+    }catch(err){
+      if(my!==sayTok)return false;
+      if(err&&(err.status===401||err.status===403||err.status===429)){ttsDown=true;toast('La voz natural no está disponible ('+(err.status===401?'revisa tu API key':err.status===429?'sin saldo o límite alcanzado':'sin permiso')+'). Uso la voz del navegador.')}
+      else toast('No pude traer la voz natural. Uso la del navegador por ahora.');
+      setStatus(null);
+    }
+  }
+  return saySynth(text,{who,rate});
+}
+function stopAudio(){playTok++;sayTok++;haltAudio();cur.playing=false;cur.ix=-1;statusId++;setStatus(null);if(act){act.on=false;if(act.turn){const t=act.turn;act.turn=null;t.cancel&&t.cancel()}}}
 
 /* ---- Voz: reconocer tu inglés ---- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
@@ -411,6 +498,15 @@ const hasCard=en=>S.saved.some(c=>c.id===en);
 /* ===== Vistas ===== */
 const curSc=()=>SCENES.find(s=>s.id===cur.id)||SCENES[0];
 
+const standalone=()=>{try{return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installCard(){
+  if(standalone()||S.noInstall)return '';
+  if(installEv)return `<div class="card inst"><p><b>Instálala en tu celular</b></p><p class="tip">Queda con su ícono, abre a pantalla completa y funciona sin barra del navegador.</p><div class="row" style="margin:0"><button class="btn pri" data-act="install">Instalar app</button><button class="btn sm ghost" data-act="install-hide">Ahora no</button></div></div>`;
+  if(isIOS())return `<div class="card inst"><p><b>Instálala en tu iPhone</b></p><p class="tip">En Safari toca <b>Compartir</b> (el cuadro con flecha), luego <b>Agregar a pantalla de inicio</b>. Tiene que ser Safari, no otro navegador.</p><div class="row" style="margin:0"><button class="btn sm ghost" data-act="install-hide">Ya la instalé</button></div></div>`;
+  if(/android/i.test(navigator.userAgent))return `<div class="card inst"><p><b>Instálala en tu Android</b></p><p class="tip">En Chrome abre el menú ⋮ y elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</p><div class="row" style="margin:0"><button class="btn sm ghost" data-act="install-hide">Ya la instalé</button></div></div>`;
+  return '';
+}
 function vHoy(){
   const st=streak(),d=dayStat(),due=dueCards().length;
   const next=SCENES.find(s=>!S.done[s.id]&&s.lvl===S.level)||SCENES.find(s=>!S.done[s.id])||SCENES[0];
@@ -423,7 +519,7 @@ function vHoy(){
   ];
   const n=ms.filter(m=>m.ok).length;
   const fecha=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
-  return `<p class="eyebrow">${esc(fecha)}</p>
+  return `${installCard()}<p class="eyebrow">${esc(fecha)}</p>
   <h1 class="h1">${st>0?`Llevas ${st} ${st===1?'día seguido':'días seguidos'}.`:'Empieza tu racha hoy.'}</h1>
   <p class="lead">Inglés con humor: escenas para escuchar, hablar con un tutor y guardar las frases que quieres usar.</p>
   <p class="eyebrow">Tu nivel</p>
@@ -490,8 +586,8 @@ function scenePrompt(){
 function genPrompt(){
   return `You are a sitcom comedy writer and English teacher for Spanish speakers from Mexico, CEFR level ${S.level}. Write an ORIGINAL funny dialogue between two characters about the topic the user gives. `
   +`Rules: 10 to 12 short lines, natural spoken English with contractions and a few common idioms, vocabulary right for level ${S.level}, a small comic twist at the end. Never copy or imitate lines from existing shows or films. `
-  +`For each line give: "w" speaker name, "en" the line, "es" natural Mexican Spanish translation, "cz" ONE meaningful word taken from "en" (letters only, written exactly as in "en"), "k" an array of 1 or 2 useful expressions as [phrase written exactly as in "en", short Spanish explanation], and optional "p" a short Spanish pronunciation tip. `
-  +`Also give "title" (max 5 words), "blurb" (one short Spanish sentence), "lvl" (A2, B1 or B2) and "cast" (the two names). Reply with only one JSON object: {"title","blurb","lvl","cast","lines":[...]}.`;
+  +`For each line give: "w" speaker name, "en" the line, "es" natural Mexican Spanish translation, "cz" ONE meaningful word taken from "en" (letters only, written exactly as in "en"), "k" an array of 1 or 2 useful expressions as [phrase written exactly as in "en", short Spanish explanation], optional "p" a short Spanish pronunciation tip, and "e" 1 to 3 English words for how the line is said (for example "deadpan, tired" or "excited, fast"). `
+  +`Also give "title" (max 5 words), "blurb" (one short Spanish sentence), "lvl" (A2, B1 or B2) "cast" (the two names) and "gender" (an object mapping each name to "f" or "m"). Reply with only one JSON object: {"title","blurb","lvl","cast","gender","lines":[...]}.`;
 }
 function netMsg(e){
   return (e&&e.name==='TypeError')?'No pude conectar con OpenAI. Revisa tu conexión e inténtalo otra vez.':(e&&e.message||'No se pudo armar la escena. Inténtalo otra vez.');
@@ -514,11 +610,12 @@ async function buildScene(txt,gen){
     }
     if(!cz)return null;
     const k=(Array.isArray(l.k)?l.k:[]).filter(c=>Array.isArray(c)&&c.length>=2&&en.includes(String(c[0]))).slice(0,2).map(c=>[String(c[0]),String(c[1])]);
-    return{w:String(l.w||'').slice(0,20),en,es,cz,k,p:l.p?String(l.p):undefined};
+    return{w:String(l.w||'').slice(0,20),en,es,cz,k,p:l.p?String(l.p):undefined,e:l.e?String(l.e).slice(0,40):undefined};
   }).filter(Boolean);
   if(lines.length<2)throw new Error('No pude sacar líneas de ese texto. Pega unas 8 a 14 líneas de diálogo en inglés.');
   const cast=Array.from(new Set(lines.map(l=>l.w).filter(Boolean))).slice(0,4);
-  return{t:String(o.title||'Mi escena').slice(0,60),lvl:['A2','B1','B2'].includes(o.lvl)?o.lvl:S.level,blurb:String(o.blurb||'Tu escena, desmenuzada línea por línea.').slice(0,140),cast,lines};
+  const gender={};if(gen&&o.gender&&typeof o.gender==='object')cast.forEach(n=>{const g=o.gender[n];if(g==='f'||g==='m')gender[n]=g});
+  return{gender,t:String(o.title||'Mi escena').slice(0,60),lvl:['A2','B1','B2'].includes(o.lvl)?o.lvl:S.level,blurb:String(o.blurb||'Tu escena, desmenuzada línea por línea.').slice(0,140),cast,lines};
 }
 function vVideo(){
   const pf=prefill;prefill='';
@@ -577,13 +674,14 @@ function lineHTML(sc,i){
   return `<div class="line${cur.ix===i?' now':''}" id="ln-${i}"><div class="who">${esc(L.w)}</div>${main}<div class="acts">${acts}</div></div>`;
 }
 const HINTS={
+  act:'Tú eres un personaje y la app hace al otro con voz natural. Habla con el micrófono: si te sale bien, la escena sigue sola.',
   listen:'Toca «Desglose» en una línea para ver el significado y guardar frases. Lo subrayado son expresiones útiles.',
   cloze:'Escribe la palabra que falta. La traducción es tu pista.',
   dict:'Escucha la línea y escribe lo que oigas.',
   shadow:'Escucha y repite en voz alta. Marcamos qué palabras reconoció el micrófono.'
 };
 function ctlHTML(){
-  return `<button class="btn pri" data-act="play-all">${cur.playing?I.stop+' Detener':I.play+' Reproducir escena'}</button>
+  return `${cur.mode==='act'?'':`<button class="btn pri" data-act="play-all">${cur.playing?I.stop+' Detener':I.play+' Reproducir escena'}</button>`}
   ${[0.8,1,1.2].map(r=>`<button class="chip" data-act="rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}
   ${cur.mode==='listen'?`<button class="chip" data-act="toggle-es" aria-pressed="${cur.es}">Subtítulos en español</button>`:''}`;
 }
@@ -601,9 +699,84 @@ function vEscena(){
   <div class="slate"><span class="slate-bar"></span><div class="in"><p class="eyebrow" style="margin-top:0">${sc.custom?(sc.gen?'Escena nueva':'Tu video'):'Escena '+sc.id} · Nivel ${sc.lvl} · ${sc.lines.length} líneas</p><h1 class="h1" style="margin:0">${esc(sc.t)}</h1><p class="lead sm">${esc(sc.blurb)}</p>${sc.cast&&sc.cast.length?`<p class="tip">Con ${sc.cast.map(esc).join(' y ')}</p>`:''}</div></div>
   ${playerHTML(sc)}
   <div class="ctl" id="ctl">${ctlHTML()}</div>
-  <div class="modes" role="group" aria-label="Modo de práctica">${[['listen','Escuchar'],['cloze','Completar'],['dict','Dictado'],['shadow','Repetir']].map(([k,l])=>`<button class="chip" data-act="mode" data-v="${k}" aria-pressed="${cur.mode===k}">${l}</button>`).join('')}</div>
+  <div class="modes" role="group" aria-label="Modo de práctica">${[['listen','Escuchar'],['act','Actuar'],['cloze','Completar'],['dict','Dictado'],['shadow','Repetir']].map(([k,l])=>`<button class="chip" data-act="mode" data-v="${k}" aria-pressed="${cur.mode===k}">${l}</button>`).join('')}</div>
   <p class="hint" id="hint">${HINTS[cur.mode]}${cur.mode==='shadow'&&!SR?' Tu navegador no tiene reconocimiento de voz: usa Chrome o Safari.':''}</p>
-  <div id="lines">${sc.lines.map((_,i)=>lineHTML(sc,i)).join('')}</div>`;
+  ${cur.mode==='act'?actHTML(sc):`<div id="lines">${sc.lines.map((_,i)=>lineHTML(sc,i)).join('')}</div>`}`;
+}
+
+/* ---- Modo Actuar: tú haces un personaje, la app hace al otro ---- */
+function castOf(sc){return [...new Set(sc.lines.map(l=>l.w))]}
+function actHTML(sc){
+  const names=castOf(sc);if(!names.includes(act.me))act.me=names[names.length>1?1:0];
+  return `<div class="card act"><p class="eyebrow" style="margin-top:0">Actúa la escena</p>
+  <p class="tip">Elige tu personaje. La app interpreta a los demás con voz natural y cuando te toca, hablas tú.</p>
+  <div class="row" role="group" aria-label="Tu personaje">${names.map(n=>`<button class="chip" data-act="act-role" data-v="${esc(n)}" aria-pressed="${act.me===n}">Soy ${esc(n)}</button>`).join('')}</div>
+  <div class="row"><button class="chip" data-act="act-hard" aria-pressed="${act.hard}">Modo difícil: sin ver mi línea en inglés</button></div>
+  <div class="row"><button class="btn pri" data-act="act-go">${act.on?I.stop+' Terminar':I.play+' Empezar'}</button></div></div>
+  <div class="stage" id="stage" aria-live="polite"></div><div class="turn" id="turn" hidden></div>`;
+}
+function stageAdd(html,cls){const st=$('#stage');if(!st)return;const d=document.createElement('div');d.className='st '+(cls||'');d.innerHTML=html;st.appendChild(d);d.scrollIntoView({block:'center',behavior:'smooth'})}
+function turnUI(html){const t=$('#turn');if(!t)return;t.innerHTML=html;t.hidden=!html;if(html)t.scrollIntoView({block:'center',behavior:'smooth'})}
+function tmsg(t){const m=$('#tmsg');if(m)m.textContent=t}
+function actBtn(){const b=document.querySelector('[data-act=act-go]');if(b)b.innerHTML=act.on?I.stop+' Terminar':I.play+' Empezar'}
+function turnPanel(L){
+  return `<p class="eyebrow" style="margin-top:0">Tu turno · ${esc(act.me)}</p>
+  ${act.hard?`<p class="sub big">${esc(L.es)}</p><p class="tip">Dilo en inglés. No se ve la línea.</p>`:`<p class="sub big">${esc(L.en)}</p><p class="es">${esc(L.es)}</p>`}
+  <p class="tip" id="tmsg" aria-live="polite"></p><div id="tres"></div>
+  <div class="row"><button class="mic" id="actmic" data-act="act-mic" aria-label="Hablar">${I.mic}</button><button class="btn sm" data-act="act-hear">${I.play} Escuchar cómo suena</button><button class="btn sm ghost" data-act="act-skip">Saltar</button></div>
+  <div class="row"><input id="act-ty" type="text" placeholder="O escribe tu línea" autocomplete="off" autocapitalize="off" aria-label="Escribe tu línea"><button class="btn sm" data-act="act-type">Enviar</button></div>`;
+}
+async function listenTurn(t,sc,tok){
+  if(act.turn!==t||act.lis)return;
+  act.lis=true;const mb=$('#actmic');if(mb)mb.classList.add('on');tmsg('Te escucho…');
+  try{const said=await listen();act.lis=false;if(mb)mb.classList.remove('on');if(act.turn===t&&tok===playTok)evalTurn(t,said,sc,tok)}
+  catch(e){act.lis=false;if(mb)mb.classList.remove('on');if(act.turn===t)tmsg(micMsg(e)+' Toca el micrófono para reintentar o escribe tu línea.')}
+}
+async function evalTurn(t,said,sc,tok){
+  const r=Object.assign(compare(t.L.en,said),{said});t.tries++;
+  const box=$('#tres');if(box)box.innerHTML=wordsHTML(r)+`<p class="res">${r.pct}% de coincidencia</p>`;
+  if(r.pct>=70||t.tries>=3){act.turn=null;t.res(r);return}
+  tmsg('Casi. Escucha cómo suena y vuelve a intentarlo.');
+  await say(t.L.en,{who:t.L.w,sc,e:t.L.e});
+  if(act.turn===t&&tok===playTok&&SR)listenTurn(t,sc,tok);
+}
+function takeTurn(L,sc,tok){
+  return new Promise(res=>{
+    const t={L,tries:0,res,cancel:()=>res(null)};act.turn=t;
+    turnUI(turnPanel(L));
+    if(SR)listenTurn(t,sc,tok);else tmsg('Tu navegador no tiene reconocimiento de voz. Escribe tu línea.');
+  });
+}
+async function runAct(){
+  const sc=curSc();stopAudio();const tok=++playTok;
+  act.on=true;act.scores=[];const st=$('#stage');if(st)st.innerHTML='';turnUI('');actBtn();
+  prefetch(sc.lines[0],sc);
+  const worst={pct:101};
+  for(let i=0;i<sc.lines.length;i++){
+    if(tok!==playTok)return;
+    const L=sc.lines[i];if(i+1<sc.lines.length)prefetch(sc.lines[i+1],sc);
+    if(L.w!==act.me){
+      stageAdd(`<div class="who">${esc(L.w)}</div><p class="sub">${esc(L.en)}</p><p class="es">${esc(L.es)}</p>`,'o');
+      const ok=await say(L.en,{who:L.w,sc,e:L.e});
+      if(tok!==playTok)return;
+      if(!ok){act.on=false;actBtn();toast('No pude reproducir el audio.');return}
+      await sleep(220);continue;
+    }
+    const r=await takeTurn(L,sc,tok);
+    if(tok!==playTok||!r)return;
+    turnUI('');
+    if(r.skip){stageAdd(`<div class="who">${esc(L.w)} · tú</div><p class="sub">${esc(L.en)}</p><p class="es">Saltaste esta línea.</p>`,'me');continue}
+    act.scores.push(r.pct);S.scores.push(r.pct);S.scores=S.scores.slice(-50);bump('lines');
+    if(r.pct<worst.pct){worst.pct=r.pct;worst.en=L.en}
+    stageAdd(`<div class="who">${esc(L.w)} · tú</div>${wordsHTML(r)}<p class="res">${r.pct}%</p>`,'me');
+    await sleep(300);
+  }
+  if(tok!==playTok)return;
+  act.on=false;actBtn();S.done[sc.id]=true;save();
+  const n=act.scores.length,avg=n?Math.round(act.scores.reduce((a,b)=>a+b,0)/n):0;
+  const names=castOf(sc),other=names.find(x=>x!==act.me);
+  stageAdd(`<p class="eyebrow" style="margin:0">Escena terminada</p><p class="sub"><b>${n?avg+'%':'Sin líneas'}</b> de coincidencia en tus ${n} ${n===1?'línea':'líneas'}.</p>${worst.en&&worst.pct<90?`<p class="es">La más difícil: «${esc(worst.en)}» (${worst.pct}%).</p>`:'<p class="es">Se te entendió casi todo.</p>'}
+  <div class="row"><button class="btn pri" data-act="act-go">Actuar otra vez</button>${other?`<button class="btn" data-act="act-swap" data-v="${esc(other)}">Ahora soy ${esc(other)}</button>`:''}</div>`,'end');
 }
 function refreshLine(i){const el=$('#ln-'+i);if(el)el.outerHTML=lineHTML(curSc(),i)}
 function markNow(i){document.querySelectorAll('#lines .line').forEach((el,k)=>el.classList.toggle('now',k===i));const el=$('#ln-'+i);if(el&&i>=0)el.scrollIntoView({block:'center',behavior:'smooth'})}
@@ -617,10 +790,12 @@ function checkDone(){
 async function playAll(){
   if(cur.playing){stopAudio();refreshCtl();return}
   stopAudio();const sc=curSc(),tok=++playTok;cur.playing=true;refreshCtl();
+  prefetch(sc.lines[0],sc);
   for(let i=0;i<sc.lines.length;i++){
     if(tok!==playTok)return;
     cur.ix=i;markNow(i);
-    const ok=await say(sc.lines[i].en,{who:sc.lines[i].w});
+    if(i+1<sc.lines.length)prefetch(sc.lines[i+1],sc);
+    const ok=await say(sc.lines[i].en,{who:sc.lines[i].w,sc,e:sc.lines[i].e});
     if(tok!==playTok)return;
     if(!ok){stopAudio();refreshCtl();return}
     bump('lines');await sleep(350);
@@ -672,7 +847,8 @@ async function send(text,hidden){
       const raw=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
       chat.push({role:'assistant',content:raw});
       const p=parseReply(raw);bubble('ai',p);
-      if(S.speak&&p.en)say(p.en,{who:'Alex'});
+      if(S.speak&&p.en)await say(p.en,{who:'Alex'});
+      if(S.hands&&view==='hablar'){busy=false;await sleep(250);const mb=$('#micb');if(mb&&!micBusy)H.mic(mb);return}
     }
   }catch(e){
     t.remove();
@@ -682,9 +858,9 @@ async function send(text,hidden){
 }
 function vHablar(){
   return `<h1 class="h1">Habla con Alex</h1>
-  <p class="lead sm">Plática libre o un escenario. Alex responde corto, en inglés, y te corrige una cosa a la vez. Toca el micrófono para hablar.</p>
+  <p class="lead sm">Plática libre o un escenario. Alex responde corto, en inglés, y te corrige una cosa a la vez. Con «Manos libres» la conversación sigue sola: Alex habla, tú contestas.</p>
   <div class="row" role="group" aria-label="Escenario">${SCEN.map(s=>`<button class="chip" data-act="scn" data-v="${s.id}" aria-pressed="${scen===s.id}">${esc(s.t)}</button>`).join('')}</div>
-  <div class="row"><button class="btn sm" data-act="spk-toggle">Voz de Alex: ${S.speak?'sí':'no'}</button><button class="btn sm ghost" data-act="key-open">Ajustes</button><button class="btn sm ghost" data-act="new-chat">Nueva conversación</button></div>
+  <div class="row"><button class="btn sm" data-act="spk-toggle">Voz de Alex: ${S.speak?'sí':'no'}</button><button class="btn sm" data-act="hands-toggle" aria-pressed="${!!S.hands}">Manos libres: ${S.hands?'sí':'no'}</button><button class="btn sm ghost" data-act="neural-toggle">Voz natural: ${S.neural===false?'no':'sí'}</button><button class="btn sm ghost" data-act="key-open">Ajustes</button><button class="btn sm ghost" data-act="new-chat">Nueva conversación</button></div>
   <div class="card keybox" id="keybox"${S.key?' hidden':''}>
     <p><b>API key de OpenAI</b>. Se guarda solo en este navegador. Consíguela en <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. Si compartes el equipo, bórrala al terminar.</p>
     <input id="ki" type="password" placeholder="sk-..." autocomplete="off" aria-label="API key de OpenAI" value="${esc(S.key)}">
@@ -776,7 +952,7 @@ const H={
   async 'play-line'(b){
     const i=+b.dataset.i,L=curSc().lines[i];
     stopAudio();cur.ix=i;markNow(i);
-    const ok=await say(L.en,{who:L.w});
+    const ok=await say(L.en,{who:L.w,e:L.e});
     if(cur.ix===i){cur.ix=-1;markNow(-1)}
     if(ok&&cur.mode==='listen')bump('lines');
   },
@@ -818,6 +994,10 @@ const H={
     S.key=v;save();$('#kmsg').textContent='Guardada en este navegador.';$('#keybox').hidden=true;toast('API key guardada.');
   },
   'key-del'(){S.key='';save();$('#ki').value='';$('#kmsg').textContent='Key borrada.'},
+  async install(){if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;paint()},
+  'install-hide'(){S.noInstall=true;save();paint()},
+  'neural-toggle'(){S.neural=S.neural===false;ttsDown=false;save();paint()},
+  'hands-toggle'(){S.hands=!S.hands;save();paint();if(S.hands&&!busy&&!micBusy){const b=$('#micb');if(b)H.mic(b)}},
   'new-chat'(){chat=[];chatUI=[];paint()},
   async 'vid-build'(){
     if(vbusy)return;
@@ -861,6 +1041,14 @@ const H={
       vbusy=false;document.querySelectorAll('[data-act=gen-scene]').forEach(x=>x.disabled=false);toast(netMsg(e));
     }
   },
+  'act-role'(b){stopAudio();act.me=b.dataset.v;paint()},
+  'act-swap'(b){act.me=b.dataset.v;paint();runAct()},
+  'act-hard'(){act.hard=!act.hard;const on=act.on;if(!on)paint();else{const c=document.querySelector('[data-act=act-hard]');if(c)c.setAttribute('aria-pressed',act.hard)}},
+  'act-go'(){if(act.on){stopAudio();turnUI('');actBtn();return}runAct()},
+  'act-mic'(){const t=act.turn;if(t){if(act.lis)return;listenTurn(t,curSc(),playTok)}},
+  'act-hear'(){const t=act.turn;if(t){const sc=curSc();say(t.L.en,{who:t.L.w,sc,e:t.L.e})}},
+  'act-skip'(){const t=act.turn;if(t){act.turn=null;t.res({skip:true})}},
+  'act-type'(){const t=act.turn,v=($('#act-ty')||{}).value;if(t&&v&&v.trim())evalTurn(t,v.trim(),curSc(),playTok)},
   'lib-use'(b){prefill=LIB[+b.dataset.i].use||'';location.hash='#video'},
   'del-custom'(b){
     const id=+b.dataset.i;
@@ -869,7 +1057,7 @@ const H={
     delete S.done[id];save();delArm=0;toast('Escena quitada.');location.hash='#escenas';
   },
   async mic(b){
-    if(micBusy)return;micBusy=true;b.classList.add('on');
+    if(micBusy)return;stopAudio();micBusy=true;b.classList.add('on');
     try{const said=await listen();micBusy=false;b.classList.remove('on');await send(said)}
     catch(e){micBusy=false;b.classList.remove('on');toast(micMsg(e))}
   },
@@ -892,6 +1080,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ci'){e.preventDefault();H.send()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAudio()}});
 window.addEventListener('hashchange',route);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='hoy')paint()});
+window.addEventListener('appinstalled',()=>{installEv=null;S.noInstall=true;save();if(view==='hoy')paint();toast('App instalada.')});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 route();
 })();
 
