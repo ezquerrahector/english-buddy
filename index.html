@@ -587,6 +587,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S));if(typeof gQueue
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 if(!S.doneAt||typeof S.doneAt!=='object')S.doneAt={};
 if(!S.part||typeof S.part!=='object')S.part={};
+if(!S.delc||typeof S.delc!=='object'||Array.isArray(S.delc))S.delc={};
 if(!S.sync||typeof S.sync!=='object')S.sync={};
 if(!S.ldone||typeof S.ldone!=='object')S.ldone={};
 if(![5,10,15,20].includes(S.goal))S.goal=10;
@@ -804,7 +805,7 @@ const wordsHTML=r=>`<p class="words sub">${r.words.map(w=>`<span class="${w.ok?'
 /* ---- Frases guardadas ---- */
 function addCard(en,es,note){
   if(S.saved.some(c=>c.id===en)){toast('Esa frase ya está en tus frases.');return false}
-  S.saved.push({id:en,en,es,note:note||'',box:0,next:today()});save();toast('Frase guardada.');return true;
+  S.saved.push({id:en,en,es,note:note||'',box:0,next:today(),at:Date.now()});save();toast('Frase guardada.');return true;
 }
 const hasCard=en=>S.saved.some(c=>c.id===en);
 
@@ -1470,7 +1471,7 @@ function paintAuto(){const el=$('#v-auto');if(el&&view==='auto')el.innerHTML=vAu
 const GCID='654956222853-j9b5ffa0488pquvgp1iksq5t4fvk7apr.apps.googleusercontent.com';
 const GSCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
 const GFILE='english-buddy-progreso.json';
-const SYNCK=['level','rate','saved','days','scores','done','doneAt','custom','autoPause','speak','ldone'];
+const SYNCK=['level','rate','saved','days','scores','done','doneAt','custom','autoPause','speak','ldone','delc'];
 let gtok='',gexp=0,gbusy=false,gdirty=false,gT=0,gmsg='',gLast=0,gFail=0;
 const gready=()=>!!gtok&&Date.now()<gexp;
 function gScript(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>rej(new Error('No pude cargar el acceso de Google.'));document.head.appendChild(s)})}
@@ -1491,7 +1492,8 @@ function gMerge(a,b){
   o.doneAt={};new Set([...Object.keys(A('doneAt')),...Object.keys(B('doneAt'))]).forEach(id=>{const x=A('doneAt')[id],y=B('doneAt')[id];if(!x||!y){o.doneAt[id]=x||y;return}const nw=(x.d||'')>=(y.d||'');o.doneAt[id]={d:nw?x.d:y.d,m:nw?x.m:y.m,n:Math.max(x.n||1,y.n||1)}});
   o.days={};new Set([...Object.keys(A('days')),...Object.keys(B('days'))]).forEach(k=>{const x=A('days')[k]||{},y=B('days')[k]||{};o.days[k]={lines:Math.max(x.lines||0,y.lines||0),msgs:Math.max(x.msgs||0,y.msgs||0),cards:Math.max(x.cards||0,y.cards||0),les:Math.max(x.les||0,y.les||0)}});
   o.ldone={};new Set([...Object.keys(A('ldone')),...Object.keys(B('ldone'))]).forEach(id=>{const x=A('ldone')[id],y=B('ldone')[id];if(!x||!y){o.ldone[id]=x||y;return}o.ldone[id]={d:(x.d||'')>=(y.d||'')?x.d:y.d,n:Math.max(x.n||1,y.n||1)}});
-  const m=new Map();(b.saved||[]).concat(a.saved||[]).forEach(c=>{if(!c||!c.id)return;const p=m.get(c.id);if(!p||(c.next||'')>=(p.next||''))m.set(c.id,c)});o.saved=[...m.values()];
+  const m=new Map();(b.saved||[]).concat(a.saved||[]).forEach(c=>{if(!c||!c.id)return;const p=m.get(c.id);if(!p||(c.next||'')>=(p.next||''))m.set(c.id,c)});o.delc=Object.assign({},B('delc'));Object.keys(A('delc')).forEach(k=>{o.delc[k]=Math.max(o.delc[k]||0,A('delc')[k]||0)});
+  o.saved=[...m.values()].filter(c=>!(o.delc[c.id]>(c.at||0)));
   const sa=a.scores||[],sb=b.scores||[];o.scores=sa.length>=sb.length?sa:sb;
   const cm=new Map();(b.custom||[]).concat(a.custom||[]).forEach(c=>{if(c&&c.id)cm.set(c.id,c)});o.custom=[...cm.values()].slice(0,12);
   return o;
@@ -1511,7 +1513,7 @@ async function gSync(quiet){
     const local={};SYNCK.forEach(k=>local[k]=S[k]);
     const fresh=Object.keys(S.days||{}).length===0&&!S.saved.length;
     let merged;if(S.sync.force){merged=local;S.sync.force=false}else merged=gMerge(local,remote);
-    Object.assign(S,{done:merged.done,doneAt:merged.doneAt,days:merged.days,saved:merged.saved,scores:merged.scores,custom:merged.custom,ldone:merged.ldone});
+    Object.assign(S,{done:merged.done,doneAt:merged.doneAt,days:merged.days,saved:merged.saved,delc:merged.delc||S.delc,scores:merged.scores,custom:merged.custom,ldone:merged.ldone});
     merged.custom.forEach(c=>{if(!SCENES.some(s=>s.id===c.id))SCENES.push(c)});
     if(fresh&&remote){['level','rate','autoPause','speak'].forEach(k=>{if(remote[k]!==undefined)S[k]=remote[k]})}
     SYNCK.forEach(k=>{merged[k]=S[k]});
@@ -1800,7 +1802,7 @@ const H={
   esctab(b){escT=b.dataset.v;paint()},
   goal(b){S.goal=+b.dataset.v;save();paint()},
   'les-save'(b){const L=lesById(lesS.id),p=L.ph[+b.dataset.v];if(p)addCard(p[0],p[1],'Lección '+L.lvl+'-'+L.n);paintLes()},
-  'les-saveall'(){const L=lesById(lesS.id);let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today()});n++}});save();toast(n?n+' frases guardadas.':'Ya tenías todas guardadas.');paintLes()},
+  'les-saveall'(){const L=lesById(lesS.id);let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today(),at:Date.now()});n++}});save();toast(n?n+' frases guardadas.':'Ya tenías todas guardadas.');paintLes()},
   'plc-ans'(b){plcAns(+b.dataset.v)},
   'plc-restart'(){plc.i=0;plc.a=[];paint()},
   'plc-apply'(b){const id=b.dataset.v;S.startAt=id;S.lvLes=id.split('-')[0];save();location.hash='#lecciones'},
@@ -1964,11 +1966,11 @@ const H={
   },
   send(){const i=$('#ci');const t=i.value;i.value='';send(t)},
   'say-card'(b){const c=S.saved.find(x=>x.id===b.dataset.i);if(c)say(c.en)},
-  'del-card'(b){S.saved=S.saved.filter(x=>x.id!==b.dataset.i);save();paint()},
+  'del-card'(b){const id=b.dataset.i;S.saved=S.saved.filter(x=>x.id!==id);S.delc[id]=Date.now();save();paint()},
   'rev-start'(){rev={on:true,q:dueCards().map(c=>c.id),i:0,flip:false,ok:0,fin:null};paint()},
   'rev-exit'(){save();const n=rev.i;rev.on=false;rev.fin=n>0?{n,ok:rev.ok}:null;toast(n>0?'Avance guardado.':'Repaso cerrado.');paint()},
   'rev-all'(){const q=S.saved.map(c=>c.id);for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}rev={on:true,q,i:0,flip:false,ok:0,fin:null};paint()},
-  'rev-next'(){const L=routeLes();let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today()});n++}});save();const q=L.ph.map(p=>p[0]);rev={on:true,q,i:0,flip:false,ok:0,fin:null};toast(n?n+' frases nuevas agregadas.':'Repaso de esta lección.');paint()},
+  'rev-next'(){const L=routeLes();let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today(),at:Date.now()});n++}});save();const q=L.ph.map(p=>p[0]);rev={on:true,q,i:0,flip:false,ok:0,fin:null};toast(n?n+' frases nuevas agregadas.':'Repaso de esta lección.');paint()},
   'rev-flip'(){rev.flip=true;paint()},
   'rev-ans'(b){
     const c=S.saved.find(x=>x.id===rev.q[rev.i]),ok=b.dataset.v==='1';
@@ -1979,7 +1981,7 @@ const H={
   'les-mark'(){const L=lesById(lesS.id);if(!L)return;if(!S.ldone[L.id])S.ldone[L.id]={d:today(),n:1};save();toast('Lección marcada como hecha.');const nx=nextAfter(L.id);if(nx)location.hash='#leccion-'+nx.id;else paint()},
   reset(){
     if(!resetArm){resetArm=true;paint();return}
-    S.saved=[];S.days={};S.scores=[];S.done={};S.doneAt={};S.ldone={};S.frozen=[];S.freezes=0;S.fzE=0;S.startAt='';if(S.sync&&S.sync.on)S.sync.force=true;save();resetArm=false;toast('Progreso borrado.');paint();
+    S.saved=[];S.delc={};S.days={};S.scores=[];S.done={};S.doneAt={};S.ldone={};S.frozen=[];S.freezes=0;S.fzE=0;S.startAt='';if(S.sync&&S.sync.on)S.sync.force=true;save();resetArm=false;toast('Progreso borrado.');paint();
   }
 };
 function syncFromStore(){
