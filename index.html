@@ -181,6 +181,9 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 .act .chip{min-height:40px}
 .inst{border-color:var(--tally);margin-bottom:6px}
 .inst p{margin:0 0 6px}
+.ill{margin:10px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.ill img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.ill .btn,.ill .tip{margin:12px}
 </style>
 </head>
 <body>
@@ -332,7 +335,11 @@ let rev={on:false,q:[],i:0,flip:false};
 let chat=[],chatUI=[];
 let delArm=0,vbusy=false,prefill='';
 let act={me:'',on:false,hard:false,scores:[],turn:null,lis:false};
-let installEv=null;
+let installEv=null,findNote='';
+const ILL={1:'img/scene-1.jpg',2:'img/scene-2.jpg',3:'img/scene-3.jpg',4:'img/scene-4.jpg',5:'img/scene-5.jpg'};
+const QS={1:'funny coffee shop ordering scene sitcom',2:'late to work excuses boss funny scene sitcom',3:'neighbor dog ruined garden funny scene sitcom',4:'canceling plans fake sick funny scene sitcom',5:'late for job interview funny scene comedy'};
+const illUrls=new Map(),illBusy=new Set();
+const ytQuery=sc=>sc.q||QS[sc.id]||('funny sitcom scene '+(sc.t||''));
 /* Biblioteca: solo fuentes con permiso de uso libre. El texto de cada escena lo pegas tú una vez. */
 const LIB=[
  {t:'His Girl Friday (1940)',lv:'B2+',nota:'Comedia clásica de periodistas, hablada muy rápido y con acento de los años 30. Película de dominio público alojada en Internet Archive. Es larga: elige un momento y pega su texto.',use:'https://archive.org/details/HisGirlFriday-1940',src:'https://archive.org/details/HisGirlFriday-1940'},
@@ -587,7 +594,7 @@ function genPrompt(){
   return `You are a sitcom comedy writer and English teacher for Spanish speakers from Mexico, CEFR level ${S.level}. Write an ORIGINAL funny dialogue between two characters about the topic the user gives. `
   +`Rules: 10 to 12 short lines, natural spoken English with contractions and a few common idioms, vocabulary right for level ${S.level}, a small comic twist at the end. Never copy or imitate lines from existing shows or films. `
   +`For each line give: "w" speaker name, "en" the line, "es" natural Mexican Spanish translation, "cz" ONE meaningful word taken from "en" (letters only, written exactly as in "en"), "k" an array of 1 or 2 useful expressions as [phrase written exactly as in "en", short Spanish explanation], optional "p" a short Spanish pronunciation tip, and "e" 1 to 3 English words for how the line is said (for example "deadpan, tired" or "excited, fast"). `
-  +`Also give "title" (max 5 words), "blurb" (one short Spanish sentence), "lvl" (A2, B1 or B2) "cast" (the two names) and "gender" (an object mapping each name to "f" or "m"). Reply with only one JSON object: {"title","blurb","lvl","cast","gender","lines":[...]}.`;
+  +`Also give "title" (max 5 words), "blurb" (one short Spanish sentence), "lvl" (A2, B1 or B2) "cast" (the two names) "gender" (an object mapping each name to "f" or "m"), "q" (an English YouTube search query of up to 8 words to find a similar funny scene from a movie or TV series) and "img" (one English sentence describing the funniest visual moment of this dialogue, as a picture). Reply with only one JSON object: {"title","blurb","lvl","cast","gender","q","img","lines":[...]}.`;
 }
 function netMsg(e){
   return (e&&e.name==='TypeError')?'No pude conectar con OpenAI. Revisa tu conexión e inténtalo otra vez.':(e&&e.message||'No se pudo armar la escena. Inténtalo otra vez.');
@@ -615,11 +622,12 @@ async function buildScene(txt,gen){
   if(lines.length<2)throw new Error('No pude sacar líneas de ese texto. Pega unas 8 a 14 líneas de diálogo en inglés.');
   const cast=Array.from(new Set(lines.map(l=>l.w).filter(Boolean))).slice(0,4);
   const gender={};if(gen&&o.gender&&typeof o.gender==='object')cast.forEach(n=>{const g=o.gender[n];if(g==='f'||g==='m')gender[n]=g});
-  return{gender,t:String(o.title||'Mi escena').slice(0,60),lvl:['A2','B1','B2'].includes(o.lvl)?o.lvl:S.level,blurb:String(o.blurb||'Tu escena, desmenuzada línea por línea.').slice(0,140),cast,lines};
+  return{gender,q:o.q?String(o.q).slice(0,80):'',img:o.img?String(o.img).slice(0,300):'',t:String(o.title||'Mi escena').slice(0,60),lvl:['A2','B1','B2'].includes(o.lvl)?o.lvl:S.level,blurb:String(o.blurb||'Tu escena, desmenuzada línea por línea.').slice(0,140),cast,lines};
 }
 function vVideo(){
-  const pf=prefill;prefill='';
+  const pf=prefill;prefill='';const fn=findNote;findNote='';
   return `<a class="back" href="#escenas">← Escenas</a>
+  ${fn?`<div class="card inst"><p><b>Busqué «${esc(fn)}» en YouTube</b></p><p class="tip">Se abrió en otra pestaña. Cuando encuentres el video, copia su link, regresa aquí y pégalo abajo. Si no apareció la pestaña, <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(fn)}" target="_blank" rel="noopener">ábrela con este enlace</a>.</p></div>`:''}
   <h1 class="h1">Escena con tu video</h1>
   <p class="lead sm">Ve la escena de tu serie, pega sus subtítulos y ChatGPT los separa línea por línea, con traducción, expresiones y ejercicios. Para tu estudio personal.</p>
   <div class="vform">
@@ -697,7 +705,9 @@ function vEscena(){
   const sc=curSc();
   return `<a class="back" href="#escenas">← Escenas</a>
   <div class="slate"><span class="slate-bar"></span><div class="in"><p class="eyebrow" style="margin-top:0">${sc.custom?(sc.gen?'Escena nueva':'Tu video'):'Escena '+sc.id} · Nivel ${sc.lvl} · ${sc.lines.length} líneas</p><h1 class="h1" style="margin:0">${esc(sc.t)}</h1><p class="lead sm">${esc(sc.blurb)}</p>${sc.cast&&sc.cast.length?`<p class="tip">Con ${sc.cast.map(esc).join(' y ')}</p>`:''}</div></div>
+  <div class="ill" id="ill"${illInner(sc)?'':' hidden'}>${illInner(sc)}</div>
   ${playerHTML(sc)}
+  <div class="row"><button class="btn" data-act="find-video" data-i="${sc.id}">Buscar esta escena en una serie o película</button></div>
   <div class="ctl" id="ctl">${ctlHTML()}</div>
   <div class="modes" role="group" aria-label="Modo de práctica">${[['listen','Escuchar'],['act','Actuar'],['cloze','Completar'],['dict','Dictado'],['shadow','Repetir']].map(([k,l])=>`<button class="chip" data-act="mode" data-v="${k}" aria-pressed="${cur.mode===k}">${l}</button>`).join('')}</div>
   <p class="hint" id="hint">${HINTS[cur.mode]}${cur.mode==='shadow'&&!SR?' Tu navegador no tiene reconocimiento de voz: usa Chrome o Safari.':''}</p>
@@ -777,6 +787,41 @@ async function runAct(){
   const names=castOf(sc),other=names.find(x=>x!==act.me);
   stageAdd(`<p class="eyebrow" style="margin:0">Escena terminada</p><p class="sub"><b>${n?avg+'%':'Sin líneas'}</b> de coincidencia en tus ${n} ${n===1?'línea':'líneas'}.</p>${worst.en&&worst.pct<90?`<p class="es">La más difícil: «${esc(worst.en)}» (${worst.pct}%).</p>`:'<p class="es">Se te entendió casi todo.</p>'}
   <div class="row"><button class="btn pri" data-act="act-go">Actuar otra vez</button>${other?`<button class="btn" data-act="act-swap" data-v="${esc(other)}">Ahora soy ${esc(other)}</button>`:''}</div>`,'end');
+}
+
+/* ---- Ilustración de la escena ---- */
+function illImg(src,alt){return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.parentNode.hidden=true">`}
+function illInner(sc){
+  const u=illUrls.get(sc.id);
+  if(ILL[sc.id])return illImg(ILL[sc.id],'Ilustración de la escena «'+sc.t+'»');
+  if(u)return illImg(u,'Ilustración de la escena «'+sc.t+'»');
+  if(illBusy.has(sc.id))return '<p class="tip">Dibujando la escena…</p>';
+  if(sc.custom&&sc.img&&S.key)return `<button class="btn sm" data-act="make-ill" data-i="${sc.id}">Crear ilustración de esta escena</button>`;
+  return '';
+}
+async function loadIll(){
+  if(view!=='escena')return;const sc=curSc();
+  if(ILL[sc.id]||illUrls.has(sc.id)||!sc.custom)return;
+  const b=await cget('ill-'+sc.id);
+  if(b){illUrls.set(sc.id,URL.createObjectURL(b));const el=$('#ill');if(el&&curSc().id===sc.id){el.hidden=false;el.innerHTML=illInner(sc)}}
+}
+async function makeIll(id){
+  const sc=SCENES.find(s=>s.id===id);if(!sc||!sc.img||!S.key||illBusy.has(id))return;
+  illBusy.add(id);const el=()=>$('#ill');if(el()&&curSc().id===id){el().hidden=false;el().innerHTML=illInner(sc)}
+  const prompt='Colorful flat comic-book illustration, warm light, expressive characters, no text, no letters, no logos. '+sc.img;
+  try{
+    const call=(m,size)=>fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
+      body:JSON.stringify(Object.assign({model:m,prompt,size,n:1},m==='gpt-image-1'?{quality:'low'}:{response_format:'b64_json'}))});
+    let r=await call('gpt-image-1','1536x1024');
+    if(!r.ok&&r.status!==401&&r.status!==429)r=await call('dall-e-3','1792x1024');
+    const j=await r.json();
+    if(j.error)throw new Error(j.error.message);
+    const b64=j.data&&j.data[0]&&j.data[0].b64_json;if(!b64)throw new Error('La imagen no llegó.');
+    const bin=atob(b64),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    const blob=new Blob([arr],{type:'image/png'});cput('ill-'+id,blob);illUrls.set(id,URL.createObjectURL(blob));
+  }catch(e){toast('No pude crear la ilustración: '+(e&&e.message||'error')+'.')}
+  illBusy.delete(id);
+  if(view==='escena'&&curSc().id===id){const x=$('#ill');if(x){x.innerHTML=illInner(sc);x.hidden=!x.innerHTML}}
 }
 function refreshLine(i){const el=$('#ln-'+i);if(el)el.outerHTML=lineHTML(curSc(),i)}
 function markNow(i){document.querySelectorAll('#lines .line').forEach((el,k)=>el.classList.toggle('now',k===i));const el=$('#ln-'+i);if(el&&i>=0)el.scrollIntoView({block:'center',behavior:'smooth'})}
@@ -928,6 +973,7 @@ const VIEWS={hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHabla
 function paint(){
   const el=$('#v-'+view);el.innerHTML=VIEWS[view]();
   if(view==='hablar')afterHablar();
+  if(view==='escena')loadIll();
 }
 function route(){
   const h=(location.hash||'#hoy').slice(1);
@@ -1036,7 +1082,7 @@ const H={
       const sc=await buildScene('Topic: '+topic,true);
       sc.id=Math.max(100,...S.custom.map(c=>c.id))+1;sc.custom=true;sc.gen=true;sc.yt='';sc.ia='';sc.url='';
       S.custom.push(sc);SCENES.push(sc);save();
-      vbusy=false;location.hash='#escena-'+sc.id;
+      vbusy=false;location.hash='#escena-'+sc.id;makeIll(sc.id);
     }catch(e){
       vbusy=false;document.querySelectorAll('[data-act=gen-scene]').forEach(x=>x.disabled=false);toast(netMsg(e));
     }
@@ -1049,6 +1095,13 @@ const H={
   'act-hear'(){const t=act.turn;if(t){const sc=curSc();say(t.L.en,{who:t.L.w,sc,e:t.L.e})}},
   'act-skip'(){const t=act.turn;if(t){act.turn=null;t.res({skip:true})}},
   'act-type'(){const t=act.turn,v=($('#act-ty')||{}).value;if(t&&v&&v.trim())evalTurn(t,v.trim(),curSc(),playTok)},
+  'find-video'(b){
+    const sc=SCENES.find(s=>s.id===+b.dataset.i)||curSc(),q=ytQuery(sc);
+    findNote=q;
+    try{window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener')}catch(e){}
+    location.hash='#video';
+  },
+  'make-ill'(b){makeIll(+b.dataset.i)},
   'lib-use'(b){prefill=LIB[+b.dataset.i].use||'';location.hash='#video'},
   'del-custom'(b){
     const id=+b.dataset.i;

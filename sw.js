@@ -1,4 +1,4 @@
-const V='eb-v3',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
+const V='eb-v4',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','img/scene-1.jpg','img/scene-2.jpg','img/scene-3.jpg','img/scene-4.jpg','img/scene-5.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
