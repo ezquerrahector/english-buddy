@@ -630,7 +630,7 @@ if(!S.delc||typeof S.delc!=='object'||Array.isArray(S.delc))S.delc={};
 if(!S.sync||typeof S.sync!=='object')S.sync={};
 if(!S.ldone||typeof S.ldone!=='object')S.ldone={};
 if(![5,10,15,20].includes(S.goal))S.goal=10;
-if(!['en','es-en','en-es'].includes(S.scLang))S.scLang='en';
+if(!['en','en2','es-en','es-en2','en-es'].includes(S.scLang))S.scLang='en';
 if(!Array.isArray(S.frozen))S.frozen=[];
 if(!(S.freezes>=0))S.freezes=0;
 if(!(S.fzE>=0))S.fzE=0;
@@ -903,7 +903,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 41</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 42</span></div>`;
 }
 
 function vEscenas(){
@@ -1259,17 +1259,17 @@ async function playAll(from){
   stopAudio();const tok=++playTok;cur.playing=true;cur.posId=sc.id;refreshCtl();
   keepOn(true);scMeta(sc,from);
   const seq=[];const L=sc.lines.length,mode=S.scLang||'en';
-  for(let i=from;i<L;i++){if(mode==='es-en')seq.push({i,l:'es'});seq.push({i,l:'en'});if(mode==='en-es')seq.push({i,l:'es'})}
+  for(let i=from;i<L;i++){if(mode==='es-en'||mode==='es-en2')seq.push({i,l:'es'});seq.push({i,l:'en'});if(mode==='en2'||mode==='es-en2')seq.push({i,l:'en',slow:true});if(mode==='en-es')seq.push({i,l:'es'})}
   if(seq[0].l==='en')prefetch(sc.lines[from],sc);
   for(let k=0;k<seq.length;k++){
     if(tok!==playTok)return;
-    const {i,l}=seq[k];cur.ix=i;cur.pos=i;markNow(i);scMeta(sc,i);
+    const {i,l,slow}=seq[k];cur.ix=i;cur.pos=i;markNow(i);scMeta(sc,i);
     let ok;
     if(l==='es'){ok=await sayES(sc.lines[i].es)}
     else{
       for(let j=k+1;j<=k+3&&j<seq.length;j++){const nx=seq[j];if(nx.l==='en')prefetch(sc.lines[nx.i],sc);else if(neuralOn())audioURL(sc.lines[nx.i].es,'marin','@es2').catch(()=>{})}
-      ok=await say(sc.lines[i].en,{who:sc.lines[i].w,sc,e:sc.lines[i].e});
-      if(ok)bump('lines');
+      ok=await say(sc.lines[i].en,{who:sc.lines[i].w,sc,e:sc.lines[i].e,rate:slow?Math.max(.6,S.rate*.8):undefined});
+      if(ok&&!slow)bump('lines');
     }
     if(tok!==playTok)return;
     if(!ok){stopAudio();keepOff();scMeta(null);cur.playing=false;refreshCtl();return}
@@ -1284,7 +1284,7 @@ async function sayES(t){
   if(neuralOn()){try{setStatus('Reproduciendo');const u=await audioURL(t,'marin','@es2');if(my!==sayTok)return false;const ok=await playURL(u,1);if(my===sayTok)setStatus(null);return ok}catch(e){if(my!==sayTok)return false}}
   return synthLang(t,'es',1);
 }
-const LANGS=[['en','Solo inglés'],['es-en','Cada línea: español y luego inglés'],['en-es','Cada línea: inglés y luego español']];
+const LANGS=[['en','Solo inglés'],['en2','Inglés dos veces (la 2ª más lenta)'],['es-en2','Español, inglés y inglés lento'],['es-en','Cada línea: español y luego inglés'],['en-es','Cada línea: inglés y luego español']];
 function scStep(d){
   const sc=curSc(),at=cur.playing&&cur.ix>=0?cur.ix:scPos();
   const n=Math.min(sc.lines.length-1,Math.max(0,at+d));
@@ -1615,12 +1615,13 @@ function lesSteps(L,sleep){
     return st;
   }
   N('Lección '+L.n+'. '+L.t+'.'+(L.obj?' Objetivo: '+L.obj:'')+' Escucha la conversación completa. Todavía no te preocupes por entenderla toda.',true);
+  N('Antes de escuchar, esto es lo que va a pasar: '+L.dlg.slice(0,2).map((x,i)=>(i?'Y la respuesta: ':'Primero alguien dice: ')+x[2]).join(' ')+' Ahora escucha.');
   L.dlg.forEach(x=>{E(x[1],x[0]);P(900)});
   L.ph.forEach((p,j)=>{
-    N('Nueva frase. Escucha.',true);E(p[0],vo(j));N('Significa: '+p[1]);
+    N('Nueva frase. Escucha dos veces.',true);E(p[0],vo(j));P(900);E(p[0],vo(j));N('Significa: '+p[1]);
     const ch=chunksOf(p[0]);
     if(ch.length){N('Repite, por partes.');ch.forEach(c=>{E(c,vo(j));P(pmsFor(c))})}
-    N('Repite la frase completa.');E(p[0],vo(j));P(pmsFor(p[0]));
+    N('Repite la frase completa.');E(p[0],vo(j));P(pmsFor(p[0]));N('Así se dice.');E(p[0],vo(j));P(500);
     N('Ahora tú. ¿Cómo dices: '+p[1]+'?');P(pmsFor(p[0])+900);E(p[0],vo(j));P(500);
     [j-1,j-3,j-6].filter(x=>x>=0).forEach(r=>{N('¿Cómo dices: '+L.ph[r][1]+'?');P(pmsFor(L.ph[r][0])+900);E(L.ph[r][0],vo(r));P(400)});
   });
