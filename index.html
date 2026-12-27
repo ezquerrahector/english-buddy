@@ -903,7 +903,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 40</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 41</span></div>`;
 }
 
 function vEscenas(){
@@ -1267,13 +1267,13 @@ async function playAll(from){
     let ok;
     if(l==='es'){ok=await sayES(sc.lines[i].es)}
     else{
-      const nx=seq[k+1];if(nx&&nx.l==='en')prefetch(sc.lines[nx.i],sc);
+      for(let j=k+1;j<=k+3&&j<seq.length;j++){const nx=seq[j];if(nx.l==='en')prefetch(sc.lines[nx.i],sc);else if(neuralOn())audioURL(sc.lines[nx.i].es,'marin','@es2').catch(()=>{})}
       ok=await say(sc.lines[i].en,{who:sc.lines[i].w,sc,e:sc.lines[i].e});
       if(ok)bump('lines');
     }
     if(tok!==playTok)return;
     if(!ok){stopAudio();keepOff();scMeta(null);cur.playing=false;refreshCtl();return}
-    await sleep(l==='es'?500:350);
+    await sleep(l==='es'?200:160);
   }
   if(tok===playTok){keepOff();scMeta(null);cur.playing=false;cur.ix=-1;cur.pos=0;markNow(-1);refreshCtl();markDone(sc,'Escuchar');toast('Escena completada y guardada.')}
 }
@@ -1599,7 +1599,7 @@ function sceneSteps(sc){
   const st=[],E=(t,v,b)=>st.push({k:'e',t,v,b:!!b}),N=t=>st.push({k:'n',t,b:false}),P=ms=>st.push({k:'p',ms});
   const sp=[...new Set(sc.lines.map(l=>l.w))];
   const vo=w=>{const i=Math.max(0,sp.indexOf(w));let v=sexOf(sc,w,i)==='f'?'F':'M';if(sp.length>1&&sexOf(sc,sp[0],0)===sexOf(sc,sp[1],1)&&i%2===1)v=v==='F'?'M':'F';return v};
-  sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(1400)});
+  sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(800)});
   P(2500);
   sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(pmsFor(l.en)+800);N(l.es);P(2200);E(l.en,vo(l.w));P(2600)});
   return st;
