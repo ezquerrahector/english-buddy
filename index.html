@@ -185,8 +185,8 @@ textarea.dict{width:100%;background:var(--surface);border:1px solid var(--line);
 /* Navegación */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,16,18,.97);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-nav .nr{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:52px;color:var(--muted);text-decoration:none;font-size:.7rem;border-radius:10px}
+nav .nr{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px}
+nav a{display:flex;overflow:hidden;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:52px;color:var(--muted);text-decoration:none;font-size:.7rem;border-radius:10px}
 nav a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current=page]{color:var(--text)}
 nav a[aria-current=page] svg{stroke:var(--tally)}
@@ -248,6 +248,7 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 <nav class="tabs" aria-label="Secciones">
   <div class="nr">
     <a href="#hoy" data-v="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Hoy</a>
+    <a href="#lecciones" data-v="lecciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-3a8 8 0 0116 0v3"/><path d="M4 14h3v5H4zM17 14h3v5h-3z"/></svg>Lecciones</a>
     <a href="#escenas" data-v="escenas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5v4M16 5v4"/></svg>Escenas</a>
     <a href="#hablar" data-v="hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Hablar</a>
     <a href="#frases" data-v="frases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Frases</a>
@@ -1595,6 +1596,7 @@ function vLecciones(){
   <a class="card autocard" href="#nivel"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b>¿Por dónde empiezo?</b><small>Prueba de nivel de 12 preguntas, 2 minutos</small></span></a>
   <div class="row" role="group" aria-label="Nivel">${LV_ORDER.map(l=>{const t=LES.filter(x=>x.lvl===l);return `<button class="chip" data-act="lvles" data-v="${l}" aria-pressed="${lv===l}">${l} · ${t.filter(x=>S.ldone[x.id]).length}/${t.length}</button>`}).join('')}</div>
   <a class="card autocard" href="#dormir-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span><span><b>Modo dormido</b><small>Voz baja y con temporizador. Repasa la lección ${nx.n} mientras duermes.</small></span></a>
+  <a class="card autocard" href="#auto"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5a2 2 0 012-1.4h7a2 2 0 012 1.4L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5"/></svg></span><span><b>Modo Auto</b><small>Escenas solo con audio mientras manejas</small></span></a>
   <h2>Nivel ${lv} · ${list.filter(l=>S.ldone[l.id]).length} de ${list.length}</h2>
   <ul>${list.map(l=>{const r=S.ldone[l.id];return `<li><a class="card les-c${r?' ok':''}" href="#leccion-${l.id}"><span class="n">${r?I.check:l.n}</span><span class="t"><b>${esc(l.t)}</b><small>${esc(l.obj)}</small><small>${lesMin(l)} min aprox.${r?' · hecha '+(r.n>1?r.n+' veces':'1 vez'):''}</small></span></a></li>`}).join('')}</ul>`;
 }
@@ -1686,7 +1688,7 @@ function route(){
   if(v==='nivel'){plc.i=0;plc.a=[]}
   view=v;
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
-  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&(v==='auto'||v==='lecciones'||v==='leccion'||v==='nivel'))||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&v==='auto')||(t==='lecciones'&&(v==='lecciones'||v==='leccion'||v==='nivel'))||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   paint();window.scrollTo(0,0);
   if(view==='video'&&pendingSearch){const q=pendingSearch;pendingSearch='';ytSearch(q)}
 }
