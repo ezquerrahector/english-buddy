@@ -1622,6 +1622,7 @@ function lesDone(){
   lesS.i=0;lesS.fin=true;toast('Lección terminada y guardada.');try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}paintLes();
 }
 function lesSkip(d){
+  if(d>0&&lesS.fin&&!lesS.on){const nx=nextAfter(lesS.id);if(nx){location.hash='#leccion-'+nx.id;return}}
   const b=[];lesS.steps.forEach((s,i)=>{if(s.b)b.push(i)});if(!b.length)return;
   let cur=0;b.forEach((x,k)=>{if(x<=lesS.i)cur=k});
   let to;if(d>0)to=b[Math.min(b.length-1,cur+1)];else to=(lesS.i-b[cur]>3)?b[cur]:b[Math.max(0,cur-1)];
@@ -1671,6 +1672,7 @@ function vLeccion(){
   ${L.scene?`<a class="back" href="#escena-${L.scene.id}">← Volver a la escena</a>`:`<div class="row" role="group" aria-label="Modo"><a class="chip" href="#leccion-${L.id}" aria-pressed="${!lesS.sleep}">Guiada</a><a class="chip" href="#dormir-${L.id}" aria-pressed="${lesS.sleep}">Modo dormido</a></div>`}
   <div class="aut"><div class="now" aria-live="polite"><span class="who">${L.scene?'Escena '+L.n+' · modo dormido':L.lvl+' · Lección '+L.n+' de '+LES.filter(x=>x.lvl===L.lvl).length} · ${pct}% escuchado</span><span class="en" style="${st&&st.k==='n'?'color:var(--muted);font-size:1.05rem;font-weight:600':''}">${esc(now)}</span></div>
   ${lesS.wait&&lesS.on?`<div class="wbar" aria-label="Tu turno"><i style="animation-duration:${lesS.wait}ms"></i></div>`:`<div class="lpr" aria-hidden="true"><i style="width:${pct}%"></i></div>`}
+  ${(()=>{const nx=nextAfter(L.id);return lesS.fin&&!lesS.on?`<div class="card" style="display:grid;gap:10px;border-color:var(--good)"><b>¡Lección completada!</b>${nx?`<a class="btn" href="#leccion-${nx.id}" style="text-align:center">Siguiente lección: ${esc(nx.t)} →</a>`:'<span style="color:var(--muted)">Terminaste todas las lecciones. Repasa las que quieras.</span>'}<button class="btn ghost" data-act="les-toggle">Repetir esta lección</button></div>`:''})()}
   <div class="big">
     <button data-act="les-prev" aria-label="Bloque anterior">${ic.prev}Atrás</button>
     <button class="go" data-act="les-toggle" aria-label="${lesS.on?'Pausar':'Empezar'}">${lesS.on?ic.pause:ic.play}${lesS.on?'Pausa':'Empezar'}</button>
