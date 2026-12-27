@@ -1211,16 +1211,17 @@ const scPos=()=>{const sc=curSc();return cur.posId===sc.id?(cur.pos||0):0};
 async function playAll(from){
   const sc=curSc();
   if(typeof from!=='number'){
-    if(cur.playing){const at=cur.ix;stopAudio();cur.playing=false;cur.pos=Math.max(0,at);cur.posId=sc.id;refreshCtl();return}
+    if(cur.playing){const at=cur.ix;stopAudio();keepOff();scMeta(null);cur.playing=false;cur.pos=Math.max(0,at);cur.posId=sc.id;refreshCtl();return}
     from=scPos();if(from>=sc.lines.length)from=0;
   }
   stopAudio();const tok=++playTok;cur.playing=true;cur.posId=sc.id;refreshCtl();
+  keepOn(true);scMeta(sc,from);
   const seq=[];const L=sc.lines.length,mode=cur.lang||'en';
   for(let i=from;i<L;i++){if(mode==='es-en')seq.push({i,l:'es'});seq.push({i,l:'en'});if(mode==='en-es')seq.push({i,l:'es'})}
   if(seq[0].l==='en')prefetch(sc.lines[from],sc);
   for(let k=0;k<seq.length;k++){
     if(tok!==playTok)return;
-    const {i,l}=seq[k];cur.ix=i;cur.pos=i;markNow(i);
+    const {i,l}=seq[k];cur.ix=i;cur.pos=i;markNow(i);scMeta(sc,i);
     let ok;
     if(l==='es'){ok=await sayES(sc.lines[i].es)}
     else{
@@ -1229,11 +1230,13 @@ async function playAll(from){
       if(ok)bump('lines');
     }
     if(tok!==playTok)return;
-    if(!ok){stopAudio();cur.playing=false;refreshCtl();return}
+    if(!ok){stopAudio();keepOff();scMeta(null);cur.playing=false;refreshCtl();return}
     await sleep(l==='es'?500:350);
   }
-  if(tok===playTok){cur.playing=false;cur.ix=-1;cur.pos=0;markNow(-1);refreshCtl();markDone(sc,'Escuchar');toast('Escena completada y guardada.')}
+  if(tok===playTok){keepOff();scMeta(null);cur.playing=false;cur.ix=-1;cur.pos=0;markNow(-1);refreshCtl();markDone(sc,'Escuchar');toast('Escena completada y guardada.')}
 }
+function scMeta(sc,i){try{if(!navigator.mediaSession)return;if(!sc){navigator.mediaSession.playbackState='paused';return}
+  navigator.mediaSession.metadata=new MediaMetadata({title:sc.lines[Math.max(0,i||0)].en,artist:sc.t,album:'English Buddy · Escenas',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.playbackState='playing'}catch(e){}}
 async function sayES(t){
   haltAudio();const my=++sayTok;
   if(neuralOn()){try{setStatus('Reproduciendo');const u=await audioURL(t,NARR,'@es');if(my!==sayTok)return false;const ok=await playURL(u,1);if(my===sayTok)setStatus(null);return ok}catch(e){if(my!==sayTok)return false}}
