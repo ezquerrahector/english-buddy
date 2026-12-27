@@ -591,6 +591,7 @@ if(!S.delc||typeof S.delc!=='object'||Array.isArray(S.delc))S.delc={};
 if(!S.sync||typeof S.sync!=='object')S.sync={};
 if(!S.ldone||typeof S.ldone!=='object')S.ldone={};
 if(![5,10,15,20].includes(S.goal))S.goal=10;
+if(!['en','es-en','en-es'].includes(S.scLang))S.scLang='en';
 if(!Array.isArray(S.frozen))S.frozen=[];
 if(!(S.freezes>=0))S.freezes=0;
 if(!(S.fzE>=0))S.fzE=0;
@@ -1062,7 +1063,7 @@ const HINTS={
 function ctlHTML(){
   return `${cur.mode==='act'?'':`<div class="fbar" role="group" aria-label="Controles de la escena"><button class="btn" data-act="sc-step" data-v="-1" aria-label="Línea anterior">⏮</button><button class="btn pri" data-act="play-all">${cur.playing?'⏸ Pausar':I.play+' '+(scPos()>0?'Continuar':'Reproducir')}</button><button class="btn" data-act="sc-step" data-v="1" aria-label="Línea siguiente">⏭</button></div>`}
   ${[0.8,1,1.2].map(r=>`<button class="chip" data-act="rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}
-  ${cur.mode==='act'?'':`<button class="chip" data-act="sc-lang">Audio: ${(LANGS.find(x=>x[0]===(cur.lang||'en'))||LANGS[0])[1]}</button>`}
+  ${cur.mode==='act'?'':`<button class="chip" data-act="sc-lang">Audio: ${(LANGS.find(x=>x[0]===(S.scLang||'en'))||LANGS[0])[1]}</button>`}
   ${cur.mode==='listen'?`<button class="chip" data-act="toggle-es" aria-pressed="${cur.es}">Subtítulos en español</button>`:''}`;
 }
 function playerHTML(sc){
@@ -1216,7 +1217,7 @@ async function playAll(from){
   }
   stopAudio();const tok=++playTok;cur.playing=true;cur.posId=sc.id;refreshCtl();
   keepOn(true);scMeta(sc,from);
-  const seq=[];const L=sc.lines.length,mode=cur.lang||'en';
+  const seq=[];const L=sc.lines.length,mode=S.scLang||'en';
   for(let i=from;i<L;i++){if(mode==='es-en')seq.push({i,l:'es'});seq.push({i,l:'en'});if(mode==='en-es')seq.push({i,l:'es'})}
   if(seq[0].l==='en')prefetch(sc.lines[from],sc);
   for(let k=0;k<seq.length;k++){
@@ -1839,7 +1840,7 @@ const H={
   rate(b){S.rate=parseFloat(b.dataset.v);save();refreshCtl()},
   'toggle-es'(){cur.es=!cur.es;paint()},
   'play-all'(){playAll()},
-  'sc-lang'(){const k=LANGS.findIndex(x=>x[0]===(cur.lang||'en'));cur.lang=LANGS[(k+1)%LANGS.length][0];toast('Audio: '+LANGS[(k+1)%LANGS.length][1]);if(cur.playing)playAll(scPos());else refreshCtl()},
+  'sc-lang'(){const k=LANGS.findIndex(x=>x[0]===(S.scLang||'en'));S.scLang=LANGS[(k+1)%LANGS.length][0];save();toast('Audio: '+LANGS[(k+1)%LANGS.length][1]);if(cur.playing)playAll(scPos());else refreshCtl()},
   'sc-step'(b){scStep(parseInt(b.dataset.v,10)||0)},
   async 'play-line'(b){
     const i=+b.dataset.i,L=curSc().lines[i];
