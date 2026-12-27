@@ -1312,7 +1312,9 @@ function vFrases(){
   }
   const list=S.saved.length?`<h2>Todas tus frases · ${S.saved.length}</h2><ul>${S.saved.map(c=>`<li><article class="card sv"><p class="sub"><span class="s">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${c.note?`<p class="tip" style="white-space:pre-line">${esc(c.note)}</p>`:''}<div class="acts"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button><button class="btn sm ghost" data-act="del-card" data-i="${esc(c.id)}">Quitar</button></div></article></li>`).join('')}</ul>`
     :`<div class="card"><p>Aún no guardas frases.</p><p class="tip">En cualquier escena, toca «Desglose» y luego «Guardar frase». También puedes guardar las frases de series.</p><div class="row"><a class="btn pri" href="#escenas">Ir a las escenas</a></div></div>`;
-  return `<h1 class="h1">Mis frases</h1><p class="lead sm">Repaso con intervalos: las que fallas vuelven pronto, las que sabes tardan más.</p>${top}${list}`;
+  const nxl=routeLes();
+  const nav=`<div class="row" style="margin:6px 0 10px;gap:8px">${rev.on?'<button class="btn sm" data-act="rev-exit">Salir del repaso</button>':''}<a class="btn sm ${rev.on?'ghost':''}" href="#leccion-${nxl.id}">Siguiente lección: ${esc(nxl.t)} →</a></div>`;
+  return `<h1 class="h1">Mis frases</h1><p class="lead sm">Repaso con intervalos: las que fallas vuelven pronto, las que sabes tardan más.</p>${nav}${top}${list}`;
 }
 
 /* ---- Progreso ---- */
@@ -1934,6 +1936,7 @@ const H={
   'say-card'(b){const c=S.saved.find(x=>x.id===b.dataset.i);if(c)say(c.en)},
   'del-card'(b){S.saved=S.saved.filter(x=>x.id!==b.dataset.i);save();paint()},
   'rev-start'(){rev={on:true,q:dueCards().map(c=>c.id),i:0,flip:false,ok:0,fin:null};paint()},
+  'rev-exit'(){rev.on=false;rev.fin=null;paint()},
   'rev-flip'(){rev.flip=true;paint()},
   'rev-ans'(b){
     const c=S.saved.find(x=>x.id===rev.q[rev.i]),ok=b.dataset.v==='1';
