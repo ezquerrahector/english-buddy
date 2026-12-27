@@ -903,7 +903,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 43</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 44</span></div>`;
 }
 
 function vEscenas(){
@@ -1475,6 +1475,9 @@ function autoRun(){
       if(!auto.on||tok!==auto.tok)return;
       if(!ok){autoStop();toast('No pude reproducir el audio. Revisa tu conexión.');return}
       bump('lines');
+      if(S.autoPause!==false){if(!(await autoWait(tok,450)))return;prefetch(L,sc);
+        const ok3=await say(L.en,{who:L.w,sc,e:L.e,rate:Math.max(.6,S.rate*.85)});
+        if(!auto.on||tok!==auto.tok)return;if(!ok3){autoStop();return}}
       if(S.autoPause!==false){const ok2=await autoWait(tok,1400+wordsOf(L.en)*520/S.rate);if(!ok2)return}
       auto.wait=0;autoNext();
     }
