@@ -1075,6 +1075,7 @@ function vEscena(){
   <div class="ill" id="ill"${illInner(sc)?'':' hidden'}>${illInner(sc)}</div>
   ${playerHTML(sc)}
   <div class="row"><button class="btn" data-act="find-video" data-i="${sc.id}">Buscar esta escena en una serie o película</button></div>
+  <div class="row" role="group" aria-label="Sin mirar la pantalla"><button class="chip" data-act="to-auto" data-v="${sc.id}">Modo Auto (manejando)</button><a class="chip" href="#dormir-ESC-${sc.id}">Modo dormido</a></div>
   <div class="ctl" id="ctl">${ctlHTML()}</div>
   <div class="modes" role="group" aria-label="Modo de práctica">${[['listen','Escuchar'],['act','Actuar'],['cloze','Completar'],['dict','Dictado'],['shadow','Repetir']].map(([k,l])=>`<button class="chip" data-act="mode" data-v="${k}" aria-pressed="${cur.mode===k}">${l}</button>`).join('')}</div>
   <p class="hint" id="hint">${HINTS[cur.mode]}${cur.mode==='shadow'&&!SR?' Tu navegador no tiene reconocimiento de voz: usa Chrome o Safari.':''}</p>
@@ -1512,10 +1513,21 @@ const lvLes=()=>LV_ORDER.includes(S.lvLes)?S.lvLes:routeLes().lvl;
 const routeLes=()=>{const s=Math.max(0,LES.findIndex(l=>l.id===S.startAt));return LES.find((l,i)=>i>=s&&!S.ldone[l.id])||LES.find(l=>!S.ldone[l.id])||LES[LES.length-1]};
 const nextAfter=id=>{const k=LES.findIndex(l=>l.id===id);return k>=0&&k<LES.length-1?LES[k+1]:null};
 const NARR='coral',VF='marin',VM='cedar';
-const lesById=id=>LES.find(l=>l.id===id)||LES[0];
+function sceneLes(sc){return {id:'ESC-'+sc.id,lvl:'Escena',n:sc.id,t:sc.t,scene:sc,ph:sc.lines.slice(0,5).map(l=>[l.en,l.es]),dlg:[],obj:'Repasar esta escena con voz suave mientras descansas.',foc:''}}
+const lesById=id=>{const m=/^ESC-(\d+)$/.exec(id);if(m){const sc=SCENES.find(s=>s.id===+m[1]);if(sc)return sceneLes(sc)}return LES.find(l=>l.id===id)||LES[0]};
+function sceneSteps(sc){
+  const st=[],E=(t,v,b)=>st.push({k:'e',t,v,b:!!b}),N=t=>st.push({k:'n',t,b:false}),P=ms=>st.push({k:'p',ms});
+  const sp=[...new Set(sc.lines.map(l=>l.w))];
+  const vo=w=>{const i=Math.max(0,sp.indexOf(w));let v=sexOf(sc,w,i)==='f'?'F':'M';if(sp.length>1&&sexOf(sc,sp[0],0)===sexOf(sc,sp[1],1)&&i%2===1)v=v==='F'?'M':'F';return v};
+  sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(1400)});
+  P(2500);
+  sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(pmsFor(l.en)+800);N(l.es);P(2200);E(l.en,vo(l.w));P(2600)});
+  return st;
+}
 const pmsFor=en=>Math.max(2600,1500+String(en).trim().split(/\s+/).length*620);
 function chunksOf(en){const w=String(en).replace(/\s+/g,' ').trim().split(' ');if(w.length<=3)return[];const n=w.length;return[w.slice(n-Math.ceil(n/3)).join(' '),w.slice(n-Math.ceil(2*n/3)).join(' ')]}
 function lesSteps(L,sleep){
+  if(L.scene)return sceneSteps(L.scene);
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms}),vo=j=>j%2?'M':'F';
   if(sleep){
     L.dlg.forEach((x,i)=>{E(x[1],x[0],i===0);P(3200)});
@@ -1570,9 +1582,11 @@ function lesPre(from){if(!neuralOn())return;for(let k=from;k<from+8&&k<lesS.step
 function lesMeta(){
   if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
   const L=lesById(lesS.id);
-  try{navigator.mediaSession.metadata=new MediaMetadata({title:(lesS.sleep?'Modo dormido · ':'Lección '+L.n+' · ')+L.t,artist:'English Buddy · '+L.lvl,album:'Lecciones guiadas',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.playbackState=lesS.on?'playing':'paused'}catch(e){}
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:(lesS.sleep?'Modo dormido · ':'Lección '+L.n+' · ')+L.t,artist:'English Buddy · '+(L.scene?'Escenas':L.lvl),album:'Lecciones guiadas',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.playbackState=lesS.on?'playing':'paused'}catch(e){}
 }
-function lesNext(id){const L=lesById(id),same=LES.filter(x=>x.lvl===L.lvl);return same[(same.findIndex(x=>x.id===id)+1)%same.length]}
+function lesNext(id){
+  if(/^ESC-/.test(id)){const ix=SCENES.findIndex(s=>'ESC-'+s.id===id);return sceneLes(SCENES[(ix+1)%SCENES.length])}
+  const L=lesById(id),same=LES.filter(x=>x.lvl===L.lvl);return same[(same.findIndex(x=>x.id===id)+1)%same.length]}
 function paintLes(){if(view==='leccion'){const el=$('#v-leccion');if(el)el.innerHTML=vLeccion()}}
 function lesRun(){
   const tok=++lesS.tok;
@@ -1651,11 +1665,11 @@ function vLeccion(){
   const ic={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',prev:'<svg viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg>'};
   let now=lesS.fin?'Lección completada. Quedó guardada en tu avance.':'Presiona Empezar. Cuando escuches una pausa, di la frase en voz alta.';
   if(lesS.on&&st){now=st.k==='p'?'Tu turno: dilo en voz alta.':st.k==='n'?'Instructor: '+st.t:st.t}
-  return `<p class="eyebrow">${lesS.sleep?'Modo dormido':'Lección guiada'} · ${L.lvl}</p>
+  return `<p class="eyebrow">${lesS.sleep?'Modo dormido':'Lección guiada'} · ${L.scene?'Escena':L.lvl}</p>
   <h1 class="h1">${esc(L.t)}</h1>
   ${L.obj?`<p class="lead" style="margin:0">Objetivo: ${esc(L.obj)}${L.foc?' <small style="display:block;color:var(--muted)">Foco: '+esc(L.foc)+'</small>':''}</p>`:''}
-  <div class="row" role="group" aria-label="Modo"><a class="chip" href="#leccion-${L.id}" aria-pressed="${!lesS.sleep}">Guiada</a><a class="chip" href="#dormir-${L.id}" aria-pressed="${lesS.sleep}">Modo dormido</a></div>
-  <div class="aut"><div class="now" aria-live="polite"><span class="who">${L.lvl} · Lección ${L.n} de ${LES.filter(x=>x.lvl===L.lvl).length} · ${pct}% escuchado</span><span class="en" style="${st&&st.k==='n'?'color:var(--muted);font-size:1.05rem;font-weight:600':''}">${esc(now)}</span></div>
+  ${L.scene?`<a class="back" href="#escena-${L.scene.id}">← Volver a la escena</a>`:`<div class="row" role="group" aria-label="Modo"><a class="chip" href="#leccion-${L.id}" aria-pressed="${!lesS.sleep}">Guiada</a><a class="chip" href="#dormir-${L.id}" aria-pressed="${lesS.sleep}">Modo dormido</a></div>`}
+  <div class="aut"><div class="now" aria-live="polite"><span class="who">${L.scene?'Escena '+L.n+' · modo dormido':L.lvl+' · Lección '+L.n+' de '+LES.filter(x=>x.lvl===L.lvl).length} · ${pct}% escuchado</span><span class="en" style="${st&&st.k==='n'?'color:var(--muted);font-size:1.05rem;font-weight:600':''}">${esc(now)}</span></div>
   ${lesS.wait&&lesS.on?`<div class="wbar" aria-label="Tu turno"><i style="animation-duration:${lesS.wait}ms"></i></div>`:`<div class="lpr" aria-hidden="true"><i style="width:${pct}%"></i></div>`}
   <div class="big">
     <button data-act="les-prev" aria-label="Bloque anterior">${ic.prev}Atrás</button>
@@ -1727,7 +1741,7 @@ function route(){
   let v=m?'escena':lm?'leccion':h;if(!VIEWS[v]||v==='escena'&&!m||v==='leccion'&&!lm)v='hoy';
   stopAudio();resetArm=false;delArm=0;rev.on=false;
   if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1}}
-  if(lm){const L=lesById(lm[2]);lesS.id=L.id;lesS.sleep=lm[1]==='dormir';lesS.steps=lesSteps(L,lesS.sleep);lesS.i=0;lesS.cur=null;lesS.wait=0;lesS.prep=null;lesS.fin=false}
+  if(lm){const L=lesById(lm[2]);lesS.id=L.id;lesS.sleep=lm[1]==='dormir'||!!L.scene;lesS.steps=lesSteps(L,lesS.sleep);lesS.i=0;lesS.cur=null;lesS.wait=0;lesS.prep=null;lesS.fin=false}
   if(v==='nivel'){plc.i=0;plc.a=[]}
   view=v;
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
@@ -1738,6 +1752,7 @@ function route(){
 
 /* ===== Acciones ===== */
 const H={
+  'to-auto'(b){auto.id=+b.dataset.v;auto.i=0;location.hash='#auto'},
   async 'voz-test'(){
     const txt="Hi! I'm glad you're here. Let's practice some English together.";
     if(!S.key){toast('No hay API key de OpenAI. Se usa la voz del navegador.');await saySynth(txt,{who:'Alex',rate:1});return}
