@@ -66,7 +66,7 @@ ul{list-style:none;padding:0;display:grid;gap:10px}
 .btn.ghost{background:transparent}
 .btn.on{background:var(--tally);border-color:var(--tally);color:var(--tally-ink)}
 .btn[disabled]{opacity:.5;cursor:default}
-.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:700;font-size:.85rem;cursor:pointer}
+.chip{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:700;font-size:.85rem;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--bg)}
 .tag{display:inline-block;font:700 .7rem/1 var(--f-body);letter-spacing:.06em;padding:5px 8px;border-radius:6px;background:var(--surface-2);color:var(--muted)}
 .tag.lv{background:var(--sub);color:#1a1500}
@@ -93,6 +93,17 @@ ul{list-style:none;padding:0;display:grid;gap:10px}
 @keyframes wb{to{width:100%}}
 .aut .warn{border-left:3px solid var(--sub);padding:8px 12px;font-size:.85rem;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.wbar i{animation:none;width:100%}}
+
+.slp{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;color:#6f7078}
+.slp svg{width:56px;height:56px;stroke:#8b8d97;fill:none;stroke-width:1.6}
+.slp b{font-size:2.4rem;font-weight:700;color:#9b9da7;font-variant-numeric:tabular-nums}
+.slp p{margin:0;font-size:.85rem}
+.slp .btn{background:transparent;color:#8b8d97;border-color:#33353d}
+.lpr{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}.lpr i{display:block;height:100%;background:var(--tally)}
+.les-c{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.les-c .n{width:40px;height:40px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;font-weight:800;flex:none}
+.les-c.ok .n{background:var(--good);color:#06150d}
+.les-c .t{flex:1;min-width:0}.les-c small{display:block;color:var(--muted)}
 .mi{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
 .mi .ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none}
 .mi.ok .ck{background:var(--good);border-color:var(--good);color:#06150d}
@@ -223,6 +234,8 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 <main>
   <section id="v-hoy" class="view"></section>
   <section id="v-auto" class="view"></section>
+  <section id="v-lecciones" class="view"></section>
+  <section id="v-leccion" class="view"></section>
   <section id="v-escenas" class="view"></section>
   <section id="v-escena" class="view"></section>
   <section id="v-video" class="view"></section>
@@ -321,6 +334,62 @@ const SCEN=[
 {id:"hotel",t:"Hotel",p:"Role-play: you are a hotel receptionist and the learner has a problem with their room. Open by asking how you can help."},
 {id:"work",t:"Reunión de trabajo",p:"Role-play: you are a colleague in a team meeting and the learner gives a short update. Open by inviting them to start."}
 ];
+
+/* ===== Lecciones guiadas (método de recuerdo gradual). Contenido original. ===== */
+const LES_RAW=[
+['A2',1,'Saludos y presentaciones',[["Hello.","Hola."],["My name is Anna.","Me llamo Anna."],["Nice to meet you.","Mucho gusto."],["How are you?","¿Cómo estás?"],["I'm fine, thanks.","Estoy bien, gracias."]],
+ [["F","Hello. My name is Anna.","Hola. Me llamo Anna."],["M","Nice to meet you, Anna.","Mucho gusto, Anna."],["F","How are you?","¿Cómo estás?"],["M","I'm fine, thanks.","Estoy bien, gracias."]]],
+['A2',2,'¿De dónde eres?',[["Where are you from?","¿De dónde eres?"],["I'm from Mexico.","Soy de México."],["I live in León.","Vivo en León."],["Do you speak English?","¿Hablas inglés?"],["A little.","Un poco."]],
+ [["M","Where are you from?","¿De dónde eres?"],["F","I'm from Mexico. I live in León.","Soy de México. Vivo en León."],["M","Do you speak English?","¿Hablas inglés?"],["F","A little.","Un poco."]]],
+['A2',3,'En la cafetería',[["I'd like a coffee, please.","Quisiera un café, por favor."],["With milk?","¿Con leche?"],["How much is it?","¿Cuánto cuesta?"],["Here you go.","Aquí tiene."],["Thank you very much.","Muchas gracias."]],
+ [["F","I'd like a coffee, please.","Quisiera un café, por favor."],["M","With milk?","¿Con leche?"],["F","Yes, please. How much is it?","Sí, por favor. ¿Cuánto cuesta?"],["M","Three dollars. Here you go.","Tres dólares. Aquí tiene."]]],
+['A2',4,'Pedir direcciones',[["Excuse me.","Disculpe."],["Where is the bathroom?","¿Dónde está el baño?"],["Go straight.","Siga derecho."],["Turn left.","Gire a la izquierda."],["I don't understand.","No entiendo."]],
+ [["F","Excuse me. Where is the bathroom?","Disculpe. ¿Dónde está el baño?"],["M","Go straight. Then turn left.","Siga derecho. Luego gire a la izquierda."],["F","I don't understand.","No entiendo."],["M","Go straight. Turn left.","Siga derecho. Gire a la izquierda."]]],
+['A2',5,'La hora y los días',[["What time is it?","¿Qué hora es?"],["It's three o'clock.","Son las tres en punto."],["What day is today?","¿Qué día es hoy?"],["Today is Monday.","Hoy es lunes."],["See you tomorrow.","Nos vemos mañana."]],
+ [["M","What time is it?","¿Qué hora es?"],["F","It's three o'clock.","Son las tres en punto."],["M","What day is today?","¿Qué día es hoy?"],["F","Today is Monday. See you tomorrow.","Hoy es lunes. Nos vemos mañana."]]],
+['A2',6,'Familia y gente',[["This is my friend.","Este es mi amigo."],["I have two kids.","Tengo dos hijos."],["How old is she?","¿Cuántos años tiene ella?"],["She is seven.","Ella tiene siete."],["He is very funny.","Él es muy gracioso."]],
+ [["F","This is my friend, Luis. He is very funny.","Este es mi amigo Luis. Es muy gracioso."],["M","Nice to meet you. I have two kids.","Mucho gusto. Tengo dos hijos."],["F","How old is she?","¿Cuántos años tiene ella?"],["M","She is seven.","Tiene siete."]]],
+['A2',7,'En el restaurante',[["Can I see the menu?","¿Puedo ver el menú?"],["What do you recommend?","¿Qué recomienda?"],["I'm hungry.","Tengo hambre."],["It's delicious.","Está delicioso."],["The check, please.","La cuenta, por favor."]],
+ [["F","Can I see the menu? I'm hungry.","¿Puedo ver el menú? Tengo hambre."],["M","Of course. What do you recommend?","Claro. ¿Qué recomienda?"],["F","The chicken is delicious.","El pollo está delicioso."],["M","Great. The check, please.","Perfecto. La cuenta, por favor."]]],
+['A2',8,'En el trabajo',[["What do you do?","¿A qué te dedicas?"],["I work at a bank.","Trabajo en un banco."],["I'm late.","Voy tarde."],["Can you help me?","¿Me puedes ayudar?"],["No problem.","No hay problema."]],
+ [["M","What do you do?","¿A qué te dedicas?"],["F","I work at a bank. I'm late today.","Trabajo en un banco. Hoy voy tarde."],["M","Can you help me with this?","¿Me puedes ayudar con esto?"],["F","No problem.","No hay problema."]]],
+
+['B1',1,'Planes para el fin de semana',[["What are you doing this weekend?","¿Qué haces este fin de semana?"],["I'm thinking about going to the beach.","Estoy pensando en ir a la playa."],["Would you like to join us?","¿Te gustaría acompañarnos?"],["I'd love to.","Me encantaría."],["Let me check my schedule.","Déjame revisar mi agenda."]],
+ [["M","What are you doing this weekend?","¿Qué haces este fin de semana?"],["F","I'm thinking about going to the beach.","Estoy pensando en ir a la playa."],["M","Would you like to join us?","¿Te gustaría acompañarnos?"],["F","I'd love to. Let me check my schedule.","Me encantaría. Déjame revisar mi agenda."]]],
+['B1',2,'Contar lo que pasó',[["What did you do yesterday?","¿Qué hiciste ayer?"],["I went to a concert.","Fui a un concierto."],["I had a great time.","La pasé muy bien."],["It was a long day.","Fue un día largo."],["I didn't sleep well.","No dormí bien."]],
+ [["F","What did you do yesterday?","¿Qué hiciste ayer?"],["M","I went to a concert. I had a great time.","Fui a un concierto. La pasé muy bien."],["F","You look tired.","Te ves cansado."],["M","It was a long day. I didn't sleep well.","Fue un día largo. No dormí bien."]]],
+['B1',3,'Dar tu opinión',[["I think that's a good idea.","Creo que es una buena idea."],["In my opinion, it's too expensive.","En mi opinión, es demasiado caro."],["I agree with you.","Estoy de acuerdo contigo."],["I see your point.","Entiendo tu punto."],["I'm not sure about that.","No estoy seguro de eso."]],
+ [["F","In my opinion, it's too expensive.","En mi opinión, es demasiado caro."],["M","I see your point, but I think it's worth it.","Entiendo tu punto, pero creo que vale la pena."],["F","I'm not sure about that.","No estoy segura de eso."],["M","Let's think about it.","Pensémoslo."]]],
+['B1',4,'En el hotel',[["I have a reservation.","Tengo una reservación."],["Is breakfast included?","¿El desayuno está incluido?"],["What time is check-out?","¿A qué hora es el check-out?"],["Could you recommend a good restaurant?","¿Podría recomendarme un buen restaurante?"],["The air conditioning doesn't work.","El aire acondicionado no funciona."]],
+ [["F","Good evening. I have a reservation.","Buenas noches. Tengo una reservación."],["M","Welcome. Here is your key.","Bienvenida. Aquí está su llave."],["F","Is breakfast included?","¿El desayuno está incluido?"],["M","Yes, until ten. Check-out is at noon.","Sí, hasta las diez. El check-out es a mediodía."]]],
+['B1',5,'Resolver un problema',[["I have a problem with my order.","Tengo un problema con mi pedido."],["It doesn't work.","No funciona."],["Could you fix it, please?","¿Podría arreglarlo, por favor?"],["I'd like a refund.","Quisiera un reembolso."],["Let me explain what happened.","Déjeme explicarle qué pasó."]],
+ [["F","I have a problem with my order. It doesn't work.","Tengo un problema con mi pedido. No funciona."],["M","I'm sorry. Let me see.","Lo siento. Déjeme ver."],["F","Could you fix it, please? Or I'd like a refund.","¿Podría arreglarlo? O quisiera un reembolso."],["M","Of course. Let me explain what we can do.","Claro. Déjeme explicarle qué podemos hacer."]]],
+['B1',6,'Reuniones de trabajo',[["Let's get started.","Empecemos."],["Could you send me the report?","¿Podrías enviarme el reporte?"],["I'll follow up by email.","Daré seguimiento por correo."],["The deadline is Friday.","La fecha límite es el viernes."],["Let's schedule a call.","Agendemos una llamada."]],
+ [["M","Let's get started. The deadline is Friday.","Empecemos. La fecha límite es el viernes."],["F","Could you send me the report?","¿Podrías enviarme el reporte?"],["M","Sure. I'll follow up by email.","Claro. Daré seguimiento por correo."],["F","Great. Let's schedule a call.","Perfecto. Agendemos una llamada."]]],
+['B1',7,'Salud y bienestar',[["I don't feel well.","No me siento bien."],["I have a headache.","Tengo dolor de cabeza."],["How long have you had it?","¿Desde cuándo lo tienes?"],["You should rest.","Deberías descansar."],["Drink plenty of water.","Toma mucha agua."]],
+ [["M","I don't feel well. I have a headache.","No me siento bien. Tengo dolor de cabeza."],["F","How long have you had it?","¿Desde cuándo lo tienes?"],["M","Since this morning.","Desde esta mañana."],["F","You should rest and drink plenty of water.","Deberías descansar y tomar mucha agua."]]],
+['B1',8,'Experiencias',[["Have you ever been to New York?","¿Alguna vez has ido a Nueva York?"],["I've never tried it.","Nunca lo he probado."],["I've been learning English for a year.","Llevo un año aprendiendo inglés."],["It's worth it.","Vale la pena."],["I'm looking forward to it.","Tengo muchas ganas de que llegue."]],
+ [["F","Have you ever been to New York?","¿Alguna vez has ido a Nueva York?"],["M","No, I've never been. I'm looking forward to it.","No, nunca. Tengo muchas ganas de ir."],["F","It's worth it.","Vale la pena."],["M","I've been learning English for a year, so I'm ready.","Llevo un año aprendiendo inglés, así que estoy listo."]]],
+
+['B2',1,'Negociar un trato',[["I'd like to propose a different approach.","Quisiera proponer un enfoque distinto."],["We could meet halfway.","Podríamos llegar a un punto medio."],["That's out of our budget.","Eso está fuera de nuestro presupuesto."],["Let me get back to you on that.","Déjame responderte sobre eso."],["I think we have a deal.","Creo que tenemos un trato."]],
+ [["F","I'd like to propose a different approach.","Quisiera proponer un enfoque distinto."],["M","That's out of our budget, I'm afraid.","Eso está fuera de nuestro presupuesto, me temo."],["F","We could meet halfway.","Podríamos llegar a un punto medio."],["M","Let me get back to you on that. I think we have a deal.","Déjame responderte. Creo que tenemos un trato."]]],
+['B2',2,'Hipótesis y arrepentimientos',[["If I were you, I'd take the offer.","Yo en tu lugar, aceptaría la oferta."],["If I had more time, I'd travel more.","Si tuviera más tiempo, viajaría más."],["I wish I had started earlier.","Ojalá hubiera empezado antes."],["Unless something changes, we'll go.","A menos que algo cambie, iremos."],["Supposing we miss the flight?","¿Y si perdemos el vuelo?"]],
+ [["M","If I were you, I'd take the offer.","Yo en tu lugar, aceptaría la oferta."],["F","I wish I had started earlier.","Ojalá hubiera empezado antes."],["M","Unless something changes, we'll go.","A menos que algo cambie, iremos."],["F","Supposing we miss the flight?","¿Y si perdemos el vuelo?"]]],
+['B2',3,'Quejas con elegancia',[["I'm afraid there's been a misunderstanding.","Me temo que hubo un malentendido."],["I'd appreciate it if you could look into it.","Le agradecería que lo revisara."],["To be honest, I expected more.","Para ser honesto, esperaba más."],["With all due respect, that's not what we agreed.","Con todo respeto, eso no fue lo que acordamos."],["I'd like to speak to a manager.","Quisiera hablar con un gerente."]],
+ [["F","I'm afraid there's been a misunderstanding.","Me temo que hubo un malentendido."],["M","I'm sorry to hear that.","Lamento escuchar eso."],["F","To be honest, I expected more. I'd appreciate it if you could look into it.","Para ser honesta, esperaba más. Le agradecería que lo revisara."],["M","Of course. I'll speak to my manager right away.","Claro. Hablaré con mi gerente de inmediato."]]],
+['B2',4,'Banca y negocios digitales',[["We're rolling out a new feature next month.","Lanzaremos una nueva función el próximo mes."],["The interest rate has gone up.","La tasa de interés subió."],["Customer onboarding needs to be seamless.","La incorporación del cliente debe ser fluida."],["We have to meet the regulatory requirements.","Tenemos que cumplir los requisitos regulatorios."],["Let's align on priorities.","Alineemos prioridades."]],
+ [["M","We're rolling out a new feature next month.","Lanzaremos una nueva función el próximo mes."],["F","Customer onboarding needs to be seamless.","La incorporación del cliente debe ser fluida."],["M","And we have to meet the regulatory requirements.","Y tenemos que cumplir los requisitos regulatorios."],["F","Then let's align on priorities.","Entonces alineemos prioridades."]]],
+['B2',5,'Matizar una opinión',[["On the one hand, it's faster.","Por un lado, es más rápido."],["On the other hand, it's riskier.","Por otro lado, es más riesgoso."],["It depends on the context.","Depende del contexto."],["That being said, I'm open to it.","Dicho esto, estoy abierto a ello."],["As far as I'm concerned, it's settled.","Por mi parte, está decidido."]],
+ [["F","On the one hand, it's faster. On the other hand, it's riskier.","Por un lado, es más rápido. Por otro, es más riesgoso."],["M","It depends on the context.","Depende del contexto."],["F","That being said, I'm open to it.","Dicho esto, estoy abierta a ello."],["M","As far as I'm concerned, it's settled.","Por mi parte, está decidido."]]],
+['B2',6,'Expresiones del día a día',[["It's a piece of cake.","Es pan comido."],["I'm swamped this week.","Estoy hasta el cuello esta semana."],["Let's call it a day.","Dejémoslo por hoy."],["It slipped my mind.","Se me pasó."],["Keep me posted.","Mantenme al tanto."]],
+ [["M","How's the project going?","¿Cómo va el proyecto?"],["F","It's a piece of cake, but I'm swamped this week.","Es pan comido, pero estoy hasta el cuello esta semana."],["M","Sorry, it slipped my mind. Let's call it a day.","Perdón, se me pasó. Dejémoslo por hoy."],["F","Sure. Keep me posted.","Claro. Mantenme al tanto."]]],
+['B2',7,'Entrevista de trabajo',[["Tell me a little about yourself.","Cuéntame un poco sobre ti."],["My greatest strength is communication.","Mi mayor fortaleza es la comunicación."],["I took the initiative to lead the project.","Tomé la iniciativa de liderar el proyecto."],["I'm a quick learner.","Aprendo rápido."],["I'm eager to join your team.","Tengo muchas ganas de unirme a su equipo."]],
+ [["M","Tell me a little about yourself.","Cuéntame un poco sobre ti."],["F","My greatest strength is communication. I'm a quick learner.","Mi mayor fortaleza es la comunicación. Aprendo rápido."],["M","Can you give me an example?","¿Me puede dar un ejemplo?"],["F","I took the initiative to lead the project. I'm eager to join your team.","Tomé la iniciativa de liderar el proyecto. Tengo muchas ganas de unirme a su equipo."]]],
+['B2',8,'Debatir y cerrar',[["Let me play devil's advocate.","Déjame hacer de abogado del diablo."],["I couldn't agree more.","No podría estar más de acuerdo."],["That's a fair point.","Es un punto válido."],["To sum up, we need more time.","En resumen, necesitamos más tiempo."],["Moving forward, we'll meet weekly.","De ahora en adelante, nos reuniremos cada semana."]],
+ [["F","Let me play devil's advocate.","Déjame hacer de abogada del diablo."],["M","That's a fair point.","Es un punto válido."],["F","To sum up, we need more time.","En resumen, necesitamos más tiempo."],["M","I couldn't agree more. Moving forward, we'll meet weekly.","No podría estar más de acuerdo. De ahora en adelante, nos reuniremos cada semana."]]]
+];
+const LES=LES_RAW.map(r=>({id:r[0]+'-'+r[1],lvl:r[0],n:r[1],t:r[2],ph:r[3],dlg:r[4]}));
+
 /* ===== Lógica ===== */
 (()=>{
 'use strict';
@@ -351,6 +420,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 if(!S.doneAt||typeof S.doneAt!=='object')S.doneAt={};
 if(!S.part||typeof S.part!=='object')S.part={};
 if(!S.sync||typeof S.sync!=='object')S.sync={};
+if(!S.ldone||typeof S.ldone!=='object')S.ldone={};
 function markDone(sc,mode){const first=!S.done[sc.id];S.done[sc.id]=true;S.doneAt[sc.id]={d:today(),m:mode,n:((S.doneAt[sc.id]||{}).n||0)+1};save();return first}
 
 /* ---- Fechas, racha y actividad ---- */
@@ -358,10 +428,11 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>ymd(new Date());
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
-const dayStat=(k=today())=>S.days[k]||{lines:0,msgs:0,cards:0};
-const active=k=>{const d=S.days[k];return !!d&&(d.lines+d.msgs+d.cards)>0};
+const tot=d=>(d.lines||0)+(d.msgs||0)+(d.cards||0)+(d.les||0);
+const dayStat=(k=today())=>Object.assign({lines:0,msgs:0,cards:0,les:0},S.days[k]);
+const active=k=>{const d=S.days[k];return !!d&&tot(d)>0};
 function streak(){let k=today();if(!active(k))k=addDays(k,-1);let n=0;while(active(k)){n++;k=addDays(k,-1)}return n}
-function bump(f,n=1){const k=today();const d=S.days[k]||(S.days[k]={lines:0,msgs:0,cards:0});d[f]+=n;save()}
+function bump(f,n=1){const k=today();const d=S.days[k]||(S.days[k]={lines:0,msgs:0,cards:0,les:0});d[f]=(d[f]||0)+n;save()}
 const dueCards=()=>{const t=today();return S.saved.filter(c=>c.next<=t)};
 
 /* ---- Estado de la interfaz ---- */
@@ -411,6 +482,8 @@ function voiceId(who,sc){
   for(let k=0;k<idx;k++)if(sexOf(sc,sp[k],k)===sex)n++;
   return (sex==='f'?FEM:MAS)[n%4];
 }
+const TEACH_STYLE='You are a native American English speaker recording a language course. Speak clearly and naturally at a calm, slightly slow pace with careful pronunciation and standard intonation. Say only the given words, nothing else.';
+const ES_STYLE='You are a calm, warm Mexican Spanish language instructor. Speak Mexican Spanish clearly at an unhurried pace. Say only the given text and pronounce any English words naturally in English.';
 const TTS_STYLE='You are an expressive actor in a comedy TV series, speaking casual American English like a real person in conversation. Warm and lively, with natural rhythm and comic timing. Never sound like a narrator, a teacher or an assistant.';
 let dbp=null,ttsDown=false,sayTok=0,playing=null;
 const urls=new Map();
@@ -419,7 +492,7 @@ async function cget(k){const db=await idb();if(!db)return null;return new Promis
 async function cput(k,v){const db=await idb();if(!db)return;try{db.transaction('a','readwrite').objectStore('a').put(v,k)}catch(e){}}
 async function fetchTTS(text,voice,e){
   const call=m=>fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
-    body:JSON.stringify(Object.assign({model:m,voice,input:text,response_format:'mp3'},m==='gpt-4o-mini-tts'?{instructions:TTS_STYLE+(e?' Right now the character sounds '+e+'.':'')}:{}))});
+    body:JSON.stringify(Object.assign({model:m,voice,input:text,response_format:'mp3'},m==='gpt-4o-mini-tts'?{instructions:e==='@teach'?TEACH_STYLE:e==='@es'?ES_STYLE:TTS_STYLE+(e?' Right now the character sounds '+e+'.':'')}:{}))});
   let r=await call(S.ttsModel||'gpt-4o-mini-tts');
   if(!r.ok&&(r.status===400||r.status===404)&&(S.ttsModel||'gpt-4o-mini-tts')==='gpt-4o-mini-tts'){S.ttsModel='tts-1';save();r=await call('tts-1')}
   if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(x){}const er=new Error(m||'Error '+r.status);er.status=r.status;throw er}
@@ -478,7 +551,7 @@ async function say(text,o={}){
   }
   return saySynth(text,{who,rate});
 }
-function stopAudio(){if(auto.on){auto.on=false;auto.tok++;auto.wait=0;keepOff()}playTok++;sayTok++;haltAudio();cur.playing=false;cur.ix=-1;statusId++;setStatus(null);if(act){act.on=false;if(act.turn){const t=act.turn;act.turn=null;t.cancel&&t.cancel()}}}
+function stopAudio(){if(typeof lesS!=='undefined'&&lesS.on){lesS.on=false;lesS.tok++;keepOff();AU.volume=1}if(auto.on){auto.on=false;auto.tok++;auto.wait=0;keepOff()}playTok++;sayTok++;haltAudio();cur.playing=false;cur.ix=-1;statusId++;setStatus(null);if(act){act.on=false;if(act.turn){const t=act.turn;act.turn=null;t.cancel&&t.cancel()}}}
 
 /* ---- Voz: reconocer tu inglés ---- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
@@ -551,25 +624,43 @@ function installCard(){
   if(/android/i.test(navigator.userAgent))return `<div class="card inst"><p><b>Instálala en tu Android</b></p><p class="tip">En Chrome abre el menú ⋮ y elige <b>Instalar app</b> o <b>Agregar a pantalla principal</b>.</p><div class="row" style="margin:0"><button class="btn sm ghost" data-act="install-hide">Ya la instalé</button></div></div>`;
   return '';
 }
+function dayNum(){const t=new Date();return Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)}
+function dailyMissions(){
+  const n=dayNum(),d=dayStat(),due=dueCards().length;
+  const next=SCENES.find(s=>!S.done[s.id]&&s.lvl===S.level)||SCENES.find(s=>!S.done[s.id])||SCENES[0];
+  const sc=SCENES[n%SCENES.length],ls=LES.filter(l=>l.lvl===S.level),ln=ls.find(l=>!S.ldone[l.id])||ls[n%ls.length];
+  const goal=[5,8,10,6,8,10,5][n%7];
+  const rev=S.saved.length===0?{ok:false,t:'Guarda tu primera frase',s:'ninguna aún',go:'#escenas'}
+    :due>0?{ok:false,t:'Repasa '+due+(due===1?' frase':' frases'),s:'pendiente',go:'#frases'}
+    :{ok:true,t:'Tus frases están al día',s:'listo',go:'#frases'};
+  const pool=[
+    {ok:d.lines>=goal,t:'Practica '+goal+' líneas de una escena',s:Math.min(d.lines,goal)+' de '+goal,go:'#escena-'+next.id},
+    {ok:d.msgs>=5,t:'Intercambia 5 mensajes con Alex',s:Math.min(d.msgs,5)+' de 5',go:'#hablar'},
+    {ok:d.les>=1,t:'Termina la lección guiada: '+ln.t,s:d.les>=1?'hecha':'pendiente',go:'#leccion-'+ln.id},
+    {ok:!!(S.doneAt[sc.id]&&S.doneAt[sc.id].d===today()),t:'Escena del día: '+sc.t,s:(S.doneAt[sc.id]&&S.doneAt[sc.id].d===today())?'hecha':'pendiente',go:'#escena-'+sc.id},
+    rev
+  ];
+  const o=n%5;return [pool[o],pool[(o+2)%5],pool[(o+3)%5]];
+}
 function vHoy(){
   const st=streak(),d=dayStat(),due=dueCards().length;
   const next=SCENES.find(s=>!S.done[s.id]&&s.lvl===S.level)||SCENES.find(s=>!S.done[s.id])||SCENES[0];
-  const ms=[
-    {ok:d.lines>=5,t:'Practica 5 líneas de una escena',s:Math.min(d.lines,5)+' de 5',go:'#escena-'+next.id},
-    {ok:d.msgs>=5,t:'Intercambia 5 mensajes con Alex',s:Math.min(d.msgs,5)+' de 5',go:'#hablar'},
-    S.saved.length===0?{ok:false,t:'Guarda tu primera frase',s:'ninguna aún',go:'#escenas'}
-      :due>0?{ok:false,t:'Repasa '+due+(due===1?' frase':' frases'),s:'pendiente',go:'#frases'}
-      :{ok:true,t:'Tus frases están al día',s:'listo',go:'#frases'}
-  ];
+  const ms=dailyMissions();
   const n=ms.filter(m=>m.ok).length;
   const fecha=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
-  return `${installCard()}<a class="card autocard" href="#auto"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5a2 2 0 012-1.4h7a2 2 0 012 1.4L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5"/></svg></span><span><b>Modo Auto</b><small>Solo audio: escucha y repite mientras manejas</small></span></a><p class="eyebrow">${esc(fecha)}</p>
+  return `${installCard()}<p class="eyebrow">${esc(fecha)}</p>
   <h1 class="h1">${st>0?`Llevas ${st} ${st===1?'día seguido':'días seguidos'}.`:'Empieza tu racha hoy.'}</h1>
   <p class="lead">Inglés con humor: escenas para escuchar, hablar con un tutor y guardar las frases que quieres usar.</p>
   <p class="eyebrow">Tu nivel</p>
   <div class="row" role="group" aria-label="Nivel">${['A2','B1','B2'].map(l=>`<button class="chip" data-act="lvl" data-v="${l}" aria-pressed="${S.level===l}">${l}</button>`).join('')}</div>
-  <h2>Misión de hoy · ${n} de 3</h2>
+  <h2>Reto de hoy · ${n} de 3</h2><p class="lead sm" style="margin-top:-4px">${n===3?'Reto completo. Vuelve mañana por uno nuevo.':'Cambia cada día.'}</p>
   <ul>${ms.map(m=>`<li><a class="card mi${m.ok?' ok':''}" href="${m.go}"><span class="ck">${m.ok?I.check:''}</span><span class="t">${esc(m.t)}<small>${esc(m.s)}</small></span></a></li>`).join('')}</ul>
+  <h2>Sin mirar la pantalla</h2>
+  <ul>
+  <li><a class="card autocard" href="#lecciones"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-3a8 8 0 0116 0v3M4 14h3v5H4zM17 14h3v5h-3z"/></svg></span><span><b>Lecciones guiadas</b><small>Escucha, responde en voz alta y repasa a intervalos</small></span></a></li>
+  <li><a class="card autocard" href="#dormir-${(LES.filter(l=>l.lvl===S.level).find(l=>!S.ldone[l.id])||LES[0]).id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span><span><b>Modo dormido</b><small>Repaso en voz baja con temporizador</small></span></a></li>
+  <li><a class="card autocard" href="#auto"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5a2 2 0 012-1.4h7a2 2 0 012 1.4L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5"/></svg></span><span><b>Modo Auto</b><small>Escenas solo con audio mientras manejas</small></span></a></li>
+  </ul>
   <h2>Sigue con esta escena</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
   <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span></div>`;
@@ -1019,10 +1110,10 @@ function vFrases(){
 function vProgreso(){
   const days=Object.values(S.days);
   const sum=f=>days.reduce((a,d)=>a+(d[f]||0),0);
-  const act=days.filter(d=>d.lines+d.msgs+d.cards>0).length;
+  const act=days.filter(d=>tot(d)>0).length;
   const sc=S.scores.slice(-20);const avg=sc.length?Math.round(sc.reduce((a,b)=>a+b,0)/sc.length)+'%':'—';
   const lab=['D','L','M','M','J','V','S'];
-  const wk=[];for(let k=6;k>=0;k--){const key=addDays(today(),-k);const d=S.days[key]||{lines:0,msgs:0,cards:0};const t=d.lines+d.msgs+d.cards;wk.push({key,t,l:lab[new Date(key+'T12:00:00').getDay()],now:k===0})}
+  const wk=[];for(let k=6;k>=0;k--){const key=addDays(today(),-k);const d=S.days[key]||{};const t=tot(d);wk.push({key,t,l:lab[new Date(key+'T12:00:00').getDay()],now:k===0})}
   const mx=Math.max(10,...wk.map(w=>w.t));
   const done=SCENES.filter(s=>S.done[s.id]).length;
   return `<h1 class="h1">Tu progreso</h1><p class="lead sm">Todo se calcula con lo que practicas aquí. Se guarda en este navegador.</p>
@@ -1055,8 +1146,8 @@ let keepEl=null;
 function silentWav(){const n=48000,b=new Uint8Array(44+n),dv=new DataView(b.buffer);const w=(o,s)=>{for(let k=0;k<s.length;k++)b[o+k]=s.charCodeAt(k)};
   w(0,'RIFF');dv.setUint32(4,36+n,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,8000,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);w(36,'data');dv.setUint32(40,n,true);b.fill(128,44);
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-function keepOn(){try{if(!keepEl){keepEl=new Audio(silentWav());keepEl.loop=true;keepEl.volume=1}keepEl.play().catch(()=>{})}catch(e){}
-  try{if(navigator.wakeLock&&!auto.wl)navigator.wakeLock.request('screen').then(l=>{auto.wl=l;l.addEventListener('release',()=>{auto.wl=null})}).catch(()=>{})}catch(e){}}
+function keepOn(noWake){try{if(!keepEl){keepEl=new Audio(silentWav());keepEl.loop=true;keepEl.volume=1}keepEl.play().catch(()=>{})}catch(e){}
+  try{if(!noWake&&navigator.wakeLock&&!auto.wl)navigator.wakeLock.request('screen').then(l=>{auto.wl=l;l.addEventListener('release',()=>{auto.wl=null})}).catch(()=>{})}catch(e){}}
 function keepOff(){try{keepEl&&keepEl.pause()}catch(e){}try{auto.wl&&auto.wl.release()}catch(e){}auto.wl=null}
 function autoSc(){let sc=SCENES.find(s=>s.id===auto.id);if(!sc){sc=SCENES.find(s=>!S.done[s.id]&&s.lvl===S.level)||SCENES[0];auto.id=sc.id;auto.i=0}return sc}
 function msMeta(){
@@ -1068,8 +1159,8 @@ function msMeta(){
 function msInit(){
   if(!('mediaSession' in navigator))return;
   const set=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};
-  set('play',()=>autoStart());set('pause',()=>autoStop());
-  set('nexttrack',()=>autoSkip(1));set('previoustrack',()=>autoSkip(-1));
+  set('play',()=>view==='leccion'?lesStart():autoStart());set('pause',()=>view==='leccion'?lesStop():autoStop());
+  set('nexttrack',()=>view==='leccion'?lesSkip(1):autoSkip(1));set('previoustrack',()=>view==='leccion'?lesSkip(-1):autoSkip(-1));
 }
 const wordsOf=t=>String(t).trim().split(/\s+/).length;
 async function autoWait(tok,ms){auto.wait=ms;if(view==='auto')paintAuto();const t0=Date.now();while(Date.now()-t0<ms){if(!auto.on||tok!==auto.tok)return false;await sleep(120)}auto.wait=0;return true}
@@ -1130,7 +1221,7 @@ function paintAuto(){const el=$('#v-auto');if(el&&view==='auto')el.innerHTML=vAu
 const GCID='654956222853-j9b5ffa0488pquvgp1iksq5t4fvk7apr.apps.googleusercontent.com';
 const GSCOPE='https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
 const GFILE='english-buddy-progreso.json';
-const SYNCK=['level','rate','saved','days','scores','done','doneAt','custom','autoPause','speak'];
+const SYNCK=['level','rate','saved','days','scores','done','doneAt','custom','autoPause','speak','ldone'];
 let gtok='',gexp=0,gbusy=false,gdirty=false,gT=0,gmsg='',gLast=0,gFail=0;
 const gready=()=>!!gtok&&Date.now()<gexp;
 function gScript(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>rej(new Error('No pude cargar el acceso de Google.'));document.head.appendChild(s)})}
@@ -1149,7 +1240,8 @@ function gMerge(a,b){
   b=b||{};const o={},A=k=>a[k]||{},B=k=>b[k]||{};
   o.done=Object.assign({},B('done'),A('done'));
   o.doneAt={};new Set([...Object.keys(A('doneAt')),...Object.keys(B('doneAt'))]).forEach(id=>{const x=A('doneAt')[id],y=B('doneAt')[id];if(!x||!y){o.doneAt[id]=x||y;return}const nw=(x.d||'')>=(y.d||'');o.doneAt[id]={d:nw?x.d:y.d,m:nw?x.m:y.m,n:Math.max(x.n||1,y.n||1)}});
-  o.days={};new Set([...Object.keys(A('days')),...Object.keys(B('days'))]).forEach(k=>{const x=A('days')[k]||{},y=B('days')[k]||{};o.days[k]={lines:Math.max(x.lines||0,y.lines||0),msgs:Math.max(x.msgs||0,y.msgs||0),cards:Math.max(x.cards||0,y.cards||0)}});
+  o.days={};new Set([...Object.keys(A('days')),...Object.keys(B('days'))]).forEach(k=>{const x=A('days')[k]||{},y=B('days')[k]||{};o.days[k]={lines:Math.max(x.lines||0,y.lines||0),msgs:Math.max(x.msgs||0,y.msgs||0),cards:Math.max(x.cards||0,y.cards||0),les:Math.max(x.les||0,y.les||0)}});
+  o.ldone={};new Set([...Object.keys(A('ldone')),...Object.keys(B('ldone'))]).forEach(id=>{const x=A('ldone')[id],y=B('ldone')[id];if(!x||!y){o.ldone[id]=x||y;return}o.ldone[id]={d:(x.d||'')>=(y.d||'')?x.d:y.d,n:Math.max(x.n||1,y.n||1)}});
   const m=new Map();(b.saved||[]).concat(a.saved||[]).forEach(c=>{if(!c||!c.id)return;const p=m.get(c.id);if(!p||(c.next||'')>=(p.next||''))m.set(c.id,c)});o.saved=[...m.values()];
   const sa=a.scores||[],sb=b.scores||[];o.scores=sa.length>=sb.length?sa:sb;
   const cm=new Map();(b.custom||[]).concat(a.custom||[]).forEach(c=>{if(c&&c.id)cm.set(c.id,c)});o.custom=[...cm.values()].slice(0,12);
@@ -1170,7 +1262,7 @@ async function gSync(quiet){
     const local={};SYNCK.forEach(k=>local[k]=S[k]);
     const fresh=Object.keys(S.days||{}).length===0&&!S.saved.length;
     let merged;if(S.sync.force){merged=local;S.sync.force=false}else merged=gMerge(local,remote);
-    Object.assign(S,{done:merged.done,doneAt:merged.doneAt,days:merged.days,saved:merged.saved,scores:merged.scores,custom:merged.custom});
+    Object.assign(S,{done:merged.done,doneAt:merged.doneAt,days:merged.days,saved:merged.saved,scores:merged.scores,custom:merged.custom,ldone:merged.ldone});
     merged.custom.forEach(c=>{if(!SCENES.some(s=>s.id===c.id))SCENES.push(c)});
     if(fresh&&remote){['level','rate','autoPause','speak'].forEach(k=>{if(remote[k]!==undefined)S[k]=remote[k]})}
     SYNCK.forEach(k=>{merged[k]=S[k]});
@@ -1197,8 +1289,156 @@ function syncBoxHTML(){
 document.addEventListener('click',()=>{if(S.sync&&S.sync.on&&!gready()&&!gbusy&&gFail<3&&Date.now()-gLast>60000){gLast=Date.now();gSync(true)}},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&gready()&&gdirty&&!gbusy){clearTimeout(gT);gSync(true)}});
 
+
+/* ===== Lecciones guiadas y modo dormido ===== */
+const lesS={id:'',steps:[],i:0,on:false,tok:0,sleep:false,wait:0,end:0,cur:null,prep:null};
+S.sleepMin=S.sleepMin||30;
+const NARR='nova',VF='coral',VM='onyx';
+const lesById=id=>LES.find(l=>l.id===id)||LES[0];
+const pmsFor=en=>Math.max(2600,1500+String(en).trim().split(/\s+/).length*620);
+function chunksOf(en){const w=String(en).replace(/\s+/g,' ').trim().split(' ');if(w.length<=3)return[];const n=w.length;return[w.slice(n-Math.ceil(n/3)).join(' '),w.slice(n-Math.ceil(2*n/3)).join(' ')]}
+function lesSteps(L,sleep){
+  const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms}),vo=j=>j%2?'M':'F';
+  if(sleep){
+    L.dlg.forEach((x,i)=>{E(x[1],x[0],i===0);P(3200)});
+    L.ph.forEach((p,j)=>{E(p[0],vo(j),j===0);P(pmsFor(p[0])+1500);N(p[1]);P(2200);E(p[0],vo(j+1));P(3000)});
+    return st;
+  }
+  N('Lección '+L.n+'. '+L.t+'. Escucha la conversación completa. Todavía no te preocupes por entenderla toda.',true);
+  L.dlg.forEach(x=>{E(x[1],x[0]);P(900)});
+  L.ph.forEach((p,j)=>{
+    N('Nueva frase. Escucha.',true);E(p[0],vo(j));N('Significa: '+p[1]);
+    const ch=chunksOf(p[0]);
+    if(ch.length){N('Repite, por partes.');ch.forEach(c=>{E(c,vo(j));P(pmsFor(c))})}
+    N('Repite la frase completa.');E(p[0],vo(j));P(pmsFor(p[0]));
+    N('Ahora tú. ¿Cómo dices: '+p[1]+'?');P(pmsFor(p[0])+900);E(p[0],vo(j));P(500);
+    [j-1,j-3,j-6].filter(x=>x>=0).forEach(r=>{N('¿Cómo dices: '+L.ph[r][1]+'?');P(pmsFor(L.ph[r][0])+900);E(L.ph[r][0],vo(r));P(400)});
+  });
+  N('Repasemos todo lo que aprendiste. Responde en voz alta.',true);
+  [4,2,0,3,1].forEach(r=>{N(L.ph[r][1]);P(pmsFor(L.ph[r][0])+900);E(L.ph[r][0],vo(r));P(400)});
+  N('Ahora el diálogo. Yo hago un papel y tú el otro. Tú contestas las líneas de ella.',true);
+  L.dlg.forEach(x=>{if(x[0]==='M'){E(x[1],'M');P(500)}else{N('Tu turno. '+x[2]);P(pmsFor(x[1])+1000);E(x[1],'F');P(500)}});
+  N('Para terminar, escucha otra vez la conversación completa.',true);
+  L.dlg.forEach(x=>{E(x[1],x[0]);P(700)});
+  N('Fin de la lección. Buen trabajo.');
+  return st;
+}
+const lesMin=L=>{const s=lesSteps(L,false);return Math.max(1,Math.round(s.reduce((a,x)=>a+(x.k==='p'?x.ms/1000:3.4),0)/60))};
+function synthLang(text,lang,rate){return new Promise(res=>{
+  if(!synth){res(false);return}synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang==='es'?'es-MX':'en-US';
+  const vs=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang));
+  if(vs.length)u.voice=(lang==='es'&&vs.find(v=>/mx/i.test(v.lang)))||vs[0];
+  u.rate=rate||1;u.volume=lesVol();u.onend=()=>res(true);u.onerror=()=>res(false);synth.speak(u);
+})}
+function lesVol(){if(!lesS.sleep)return 1;const left=lesS.end-Date.now();return .42*Math.max(0,Math.min(1,left/60000))}
+async function lesSay(st,tok){
+  const nar=st.k==='n',rate=nar?1:(lesS.sleep?0.9:S.rate);
+  if(neuralOn()){
+    try{
+      const u=await audioURL(st.t,nar?NARR:(st.v==='M'?VM:VF),nar?'@es':'@teach');
+      if(tok!==lesS.tok)return false;
+      AU.volume=lesVol();return await playURL(u,rate);
+    }catch(err){
+      if(tok!==lesS.tok)return false;
+      if(err&&(err.status===401||err.status===403||err.status===429)){ttsDown=true;toast('La voz natural no está disponible. Uso la voz del navegador.')}
+    }
+  }
+  return synthLang(st.t,nar?'es':'en',rate);
+}
+async function lesWait(tok,ms){const t0=Date.now();while(Date.now()-t0<ms){if(!lesS.on||tok!==lesS.tok)return false;await sleep(120)}return true}
+function lesPre(from){if(!neuralOn())return;for(let k=from;k<from+8&&k<lesS.steps.length;k++){const s=lesS.steps[k];if(s.k==='p')continue;const nar=s.k==='n';audioURL(s.t,nar?NARR:(s.v==='M'?VM:VF),nar?'@es':'@teach').catch(()=>{})}}
+function lesMeta(){
+  if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
+  const L=lesById(lesS.id);
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:(lesS.sleep?'Modo dormido · ':'Lección '+L.n+' · ')+L.t,artist:'English Buddy · '+L.lvl,album:'Lecciones guiadas',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.playbackState=lesS.on?'playing':'paused'}catch(e){}
+}
+function lesNext(id){const L=lesById(id),same=LES.filter(x=>x.lvl===L.lvl);return same[(same.findIndex(x=>x.id===id)+1)%same.length]}
+function paintLes(){if(view==='leccion'){const el=$('#v-leccion');if(el)el.innerHTML=vLeccion()}}
+function lesRun(){
+  const tok=++lesS.tok;
+  (async()=>{
+    while(lesS.on&&tok===lesS.tok){
+      if(lesS.sleep&&Date.now()>=lesS.end){lesStop();toast('Buenas noches.');return}
+      if(lesS.i>=lesS.steps.length){
+        if(lesS.sleep){const L=lesNext(lesS.id);lesS.id=L.id;lesS.steps=lesSteps(L,true);lesS.i=0;lesMeta();continue}
+        lesDone();return;
+      }
+      const st=lesS.steps[lesS.i];lesS.cur=st;
+      if(st.k!=='p')lesPre(lesS.i+1);
+      if(st.b)lesMeta();
+      lesS.wait=st.k==='p'?Math.round(st.ms*(lesS.sleep?1.2:1)):0;
+      paintLes();
+      const ok=st.k==='p'?await lesWait(tok,lesS.wait):await lesSay(st,tok);
+      if(!lesS.on||tok!==lesS.tok)return;
+      if(!ok){lesStop();toast('No pude reproducir el audio. Revisa tu conexión o tu API key.');return}
+      lesS.i++;
+    }
+  })();
+}
+function lesStart(){
+  if(lesS.on)return;
+  if(lesS.i>=lesS.steps.length)lesS.i=0;
+  lesS.on=true;if(lesS.sleep)lesS.end=Date.now()+S.sleepMin*60000;
+  keepOn(lesS.sleep);lesMeta();lesRun();paintLes();
+}
+function lesStop(){lesS.on=false;lesS.tok++;lesS.wait=0;sayTok++;haltAudio();keepOff();AU.volume=1;setStatus(null);try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}paintLes()}
+function lesDone(){
+  const L=lesById(lesS.id);lesS.on=false;lesS.tok++;keepOff();AU.volume=1;lesS.wait=0;
+  const p=S.ldone[L.id]||{};S.ldone[L.id]={d:today(),n:(p.n||0)+1};bump('les');save();
+  lesS.i=0;toast('Lección terminada y guardada.');try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}paintLes();
+}
+function lesSkip(d){
+  const b=[];lesS.steps.forEach((s,i)=>{if(s.b)b.push(i)});if(!b.length)return;
+  let cur=0;b.forEach((x,k)=>{if(x<=lesS.i)cur=k});
+  let to;if(d>0)to=b[Math.min(b.length-1,cur+1)];else to=(lesS.i-b[cur]>3)?b[cur]:b[Math.max(0,cur-1)];
+  lesS.i=to;if(lesS.on){sayTok++;haltAudio();lesRun()}else paintLes();
+}
+async function lesPrep(){
+  if(!neuralOn()){toast('La voz natural necesita tu API key de OpenAI en Ajustes de Hablar.');return}
+  const L=lesById(lesS.id),uniq=new Map();
+  [...lesSteps(L,false),...lesSteps(L,true)].filter(s=>s.k!=='p').forEach(s=>{const nar=s.k==='n',v=nar?NARR:(s.v==='M'?VM:VF),e=nar?'@es':'@teach';uniq.set(v+'|'+e+'|'+s.t,[s.t,v,e])});
+  const all=[...uniq.values()];lesS.prep={n:0,t:all.length,err:false};paintLes();let ix=0;
+  const w=async()=>{while(ix<all.length){const [t,v,e]=all[ix++];try{await audioURL(t,v,e)}catch(err){lesS.prep.err=true}lesS.prep.n++;if(lesS.prep.n%3===0)paintLes()}};
+  await Promise.all([w(),w(),w()]);const er=lesS.prep.err;lesS.prep=null;toast(er?'Faltaron algunas frases. Revisa tu conexión y vuelve a intentar.':'Lección lista para escucharla sin conexión.');paintLes();
+}
+function vLecciones(){
+  const lv=S.level,list=LES.filter(l=>l.lvl===lv),nx=list.find(l=>!S.ldone[l.id])||list[0];
+  return `<p class="eyebrow">Audio guiado</p><h1 class="h1">Lecciones guiadas.</h1>
+  <p class="lead">Escuchas, el instructor te pide la frase en español, tú la dices en voz alta y escuchas la respuesta. Las frases vuelven a salir a intervalos crecientes para que se queden. No necesitas mirar la pantalla.</p>
+  <div class="row" role="group" aria-label="Nivel">${['A2','B1','B2'].map(l=>`<button class="chip" data-act="lvl" data-v="${l}" aria-pressed="${S.level===l}">${l}</button>`).join('')}</div>
+  <a class="card autocard" href="#dormir-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span><span><b>Modo dormido</b><small>Voz baja y con temporizador. Repasa la lección ${nx.n} mientras duermes.</small></span></a>
+  <h2>Nivel ${lv} · ${list.filter(l=>S.ldone[l.id]).length} de ${list.length}</h2>
+  <ul>${list.map(l=>{const r=S.ldone[l.id];return `<li><a class="card les-c${r?' ok':''}" href="#leccion-${l.id}"><span class="n">${r?I.check:l.n}</span><span class="t"><b>${esc(l.t)}</b><small>Lección ${l.n} · ${lesMin(l)} min aprox.${r?' · hecha '+(r.n>1?r.n+' veces':'1 vez'):''}</small></span></a></li>`}).join('')}</ul>`;
+}
+function vLeccion(){
+  const L=lesById(lesS.id),total=Math.max(1,lesS.steps.length),pct=Math.round(lesS.i/total*100),st=lesS.cur;
+  if(lesS.sleep&&lesS.on){
+    const left=Math.max(0,Math.ceil((lesS.end-Date.now())/60000));
+    return `<div class="slp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg><b>${left} min</b><p>Se apaga solo con un desvanecido. Buenas noches.</p><button class="btn sm" data-act="les-toggle">Detener</button></div>`;
+  }
+  const ic={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',prev:'<svg viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg>'};
+  let now='Presiona Empezar. Cuando escuches una pausa, di la frase en voz alta.';
+  if(lesS.on&&st){now=st.k==='p'?'Tu turno: dilo en voz alta.':st.k==='n'?'Instructor: '+st.t:st.t}
+  return `<p class="eyebrow">${lesS.sleep?'Modo dormido':'Lección guiada'} · ${L.lvl}</p>
+  <h1 class="h1">${esc(L.t)}</h1>
+  <div class="row" role="group" aria-label="Modo"><a class="chip" href="#leccion-${L.id}" aria-pressed="${!lesS.sleep}">Guiada</a><a class="chip" href="#dormir-${L.id}" aria-pressed="${lesS.sleep}">Modo dormido</a></div>
+  <div class="aut"><div class="now" aria-live="polite"><span class="who">Lección ${L.n} · ${lesS.i} de ${lesS.steps.length} pasos</span><span class="en" style="${st&&st.k==='n'?'color:var(--muted);font-size:1.05rem;font-weight:600':''}">${esc(now)}</span></div>
+  ${lesS.wait&&lesS.on?`<div class="wbar" aria-label="Tu turno"><i style="animation-duration:${lesS.wait}ms"></i></div>`:`<div class="lpr" aria-hidden="true"><i style="width:${pct}%"></i></div>`}
+  <div class="big">
+    <button data-act="les-prev" aria-label="Bloque anterior">${ic.prev}Atrás</button>
+    <button class="go" data-act="les-toggle" aria-label="${lesS.on?'Pausar':'Empezar'}">${lesS.on?ic.pause:ic.play}${lesS.on?'Pausa':'Empezar'}</button>
+    <button data-act="les-next" aria-label="Bloque siguiente">${ic.next}Sigue</button>
+  </div>
+  ${lesS.sleep?`<p class="eyebrow">Apagar en</p><div class="row" role="group" aria-label="Temporizador">${[15,30,45,60].map(m=>`<button class="chip" data-act="les-min" data-v="${m}" aria-pressed="${S.sleepMin===m}">${m} min</button>`).join('')}</div><p class="warn">Repite en voz baja las frases en inglés con su significado, de esta lección y las siguientes de tu nivel. Al terminar el tiempo baja el volumen y se detiene. Deja el teléfono conectado y el volumen del teléfono bajo.</p>`
+   :`<p class="eyebrow">Velocidad del inglés</p><div class="row" role="group" aria-label="Velocidad">${[0.8,1,1.2].map(r=>`<button class="chip" data-act="auto-rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}</div>`}
+  <div class="row"><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
+  ${S.ldone[L.id]?`<p class="tip">Ya hiciste esta lección ${S.ldone[L.id].n>1?S.ldone[L.id].n+' veces':'1 vez'}. Repetirla ayuda.</p>`:''}
+  <p class="warn">Al empezar, la voz natural se prepara frase por frase y puede tardar unos segundos. Prepara el audio antes de manejar o dormir. Por seguridad, no uses el teléfono mientras manejas.</p></div>`;
+}
+
 /* ===== Enrutador ===== */
-const VIEWS={auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,progreso:vProgreso};
+const VIEWS={lecciones:vLecciones,leccion:vLeccion,auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,progreso:vProgreso};
 function paint(){
   const el=$('#v-'+view);el.innerHTML=VIEWS[view]();
   if(view==='hablar')afterHablar();
@@ -1207,18 +1447,25 @@ function paint(){
 function route(){
   const h=(location.hash||'#hoy').slice(1);
   const m=h.match(/^escena-(\d+)$/);
-  let v=m?'escena':h;if(!VIEWS[v]||v==='escena'&&!m)v='hoy';
+  const lm=h.match(/^(leccion|dormir)-([A-Z0-9]+-\d+)$/);
+  let v=m?'escena':lm?'leccion':h;if(!VIEWS[v]||v==='escena'&&!m||v==='leccion'&&!lm)v='hoy';
   stopAudio();resetArm=false;delArm=0;rev.on=false;
   if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1}}
+  if(lm){const L=lesById(lm[2]);lesS.id=L.id;lesS.sleep=lm[1]==='dormir';lesS.steps=lesSteps(L,lesS.sleep);lesS.i=0;lesS.cur=null;lesS.wait=0;lesS.prep=null}
   view=v;
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
-  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&v==='auto')||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&(v==='auto'||v==='lecciones'||v==='leccion'))||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   paint();window.scrollTo(0,0);
   if(view==='video'&&pendingSearch){const q=pendingSearch;pendingSearch='';ytSearch(q)}
 }
 
 /* ===== Acciones ===== */
 const H={
+  'les-toggle'(){lesS.on?lesStop():lesStart()},
+  'les-prev'(){lesSkip(-1)},
+  'les-next'(){lesSkip(1)},
+  'les-min'(b){S.sleepMin=+b.dataset.v;save();if(lesS.on&&lesS.sleep)lesS.end=Date.now()+S.sleepMin*60000;paintLes()},
+  'les-prep'(){lesPrep()},
   'g-login'(){
     gmsg='';
     gAuth('select_account').then(async()=>{
@@ -1235,7 +1482,7 @@ const H={
   'auto-toggle'(){auto.on?autoStop():autoStart()},
   'auto-prev'(){autoSkip(-1)},
   'auto-next'(){autoSkip(1)},
-  'auto-rate'(b){S.rate=parseFloat(b.dataset.v);save();paintAuto()},
+  'auto-rate'(b){S.rate=parseFloat(b.dataset.v);save();view==='leccion'?paintLes():paintAuto()},
   'auto-pause'(){S.autoPause=S.autoPause===false;save();paintAuto()},
   'auto-scene'(b){const was=auto.on;auto.id=+b.dataset.v;auto.i=0;if(was){sayTok++;haltAudio();autoRun()}else{msMeta();paintAuto()}},
   lvl(b){S.level=b.dataset.v;save();paint()},
@@ -1381,7 +1628,7 @@ const H={
   },
   reset(){
     if(!resetArm){resetArm=true;paint();return}
-    S.saved=[];S.days={};S.scores=[];S.done={};S.doneAt={};if(S.sync&&S.sync.on)S.sync.force=true;save();resetArm=false;toast('Progreso borrado.');paint();
+    S.saved=[];S.days={};S.scores=[];S.done={};S.doneAt={};S.ldone={};if(S.sync&&S.sync.on)S.sync.force=true;save();resetArm=false;toast('Progreso borrado.');paint();
   }
 };
 function syncFromStore(){
@@ -1409,7 +1656,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=H[b.dataset.act];if(f)f(b)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ci'){e.preventDefault();H.send()}if(e.key==='Enter'&&e.target.id==='ytq'){e.preventDefault();H['yt-search']()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!auto.on){stopAudio()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!auto.on&&!lesS.on){stopAudio()}});
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='hoy')paint()});
 window.addEventListener('appinstalled',()=>{installEv=null;S.noInstall=true;save();if(view==='hoy')paint();toast('App instalada.')});
