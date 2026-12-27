@@ -825,6 +825,7 @@ function dailyMissions(){
   const sc=SCENES[n%SCENES.length],ln=routeLes();
   const goal=[5,8,10,6,8,10,5][n%7];
   const rev=S.saved.length===0?{ok:false,t:'Guarda tu primera frase',s:'ninguna aún',go:'#escenas'}
+    :(d.cards>=Math.min(5,S.saved.length)&&d.cards>0)?{ok:true,t:'Repasaste tus frases de hoy',s:d.cards+' repasadas',go:'#frases'}
     :due>0?{ok:false,t:'Repasa '+due+(due===1?' frase':' frases'),s:'pendiente',go:'#frases'}
     :{ok:true,t:'Tus frases están al día',s:'listo',go:'#frases'};
   const pool=[
@@ -1954,7 +1955,7 @@ const H={
   'rev-ans'(b){
     const c=S.saved.find(x=>x.id===rev.q[rev.i]),ok=b.dataset.v==='1';
     if(ok)rev.ok++;
-    if(c){c.box=ok?Math.min(c.box+1,3):0;c.next=addDays(today(),[0,1,3,7][c.box]);bump('cards')}
+    if(c){c.box=ok?Math.min(c.box+1,3):0;c.next=addDays(today(),[1,1,3,7][c.box]);bump('cards')}
     save();rev.i++;rev.flip=false;if(rev.i>=rev.q.length){rev.on=false;rev.fin={n:rev.q.length,ok:rev.ok}}paint();
   },
   'les-mark'(){const L=lesById(lesS.id);if(!L)return;if(!S.ldone[L.id])S.ldone[L.id]={d:today(),n:1};save();toast('Lección marcada como hecha.');const nx=nextAfter(L.id);if(nx)location.hash='#leccion-'+nx.id;else paint()},
