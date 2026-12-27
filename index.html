@@ -349,6 +349,7 @@ let saveWarned=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){if(!saveWarned){saveWarned=true;setTimeout(()=>{try{toast('No pude guardar tu progreso en este navegador (modo privado o sin espacio). Haz una copia en Progreso.')}catch(_){}},0)}return false}}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 if(!S.doneAt||typeof S.doneAt!=='object')S.doneAt={};
+if(!S.part||typeof S.part!=='object')S.part={};
 function markDone(sc,mode){const first=!S.done[sc.id];S.done[sc.id]=true;S.doneAt[sc.id]={d:today(),m:mode,n:((S.doneAt[sc.id]||{}).n||0)+1};save();return first}
 
 /* ---- Fechas, racha y actividad ---- */
@@ -898,7 +899,9 @@ function refreshPlayer(){paint()}
 function refreshCtl(){const c=$('#ctl');if(c)c.innerHTML=ctlHTML()}
 function checkDone(){
   if(cur.mode==='listen')return;
-  const sc=curSc();
+  const sc=curSc(),pk=sc.id+'|'+cur.mode;
+  if(sc.lines.every((_,i)=>cur.res[i]))delete S.part[pk];else S.part[pk]=cur.res;
+  save();
   if(!S.done[sc.id]&&sc.lines.every((_,i)=>cur.res[i])){markDone(sc,{cloze:'Completar',dict:'Dictado',rep:'Repetir'}[cur.mode]||cur.mode);toast('Escena completada y guardada.')}
 }
 async function playAll(){
@@ -1154,7 +1157,7 @@ const H={
   'auto-scene'(b){const was=auto.on;auto.id=+b.dataset.v;auto.i=0;if(was){sayTok++;haltAudio();autoRun()}else{msMeta();paintAuto()}},
   lvl(b){S.level=b.dataset.v;save();paint()},
   flt(b){scF=b.dataset.v;paint()},
-  mode(b){stopAudio();cur.mode=b.dataset.v;cur.res={};cur.open=-1;paint()},
+  mode(b){stopAudio();cur.mode=b.dataset.v;cur.res=S.part[cur.id+'|'+cur.mode]||{};cur.open=-1;paint()},
   rate(b){S.rate=parseFloat(b.dataset.v);save();refreshCtl()},
   'toggle-es'(){cur.es=!cur.es;paint()},
   'play-all'(){playAll()},
@@ -1298,6 +1301,19 @@ const H={
     S.saved=[];S.days={};S.scores=[];S.done={};S.doneAt={};save();resetArm=false;toast('Progreso borrado.');paint();
   }
 };
+function syncFromStore(){
+  let o;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){return}
+  if(!o||typeof o!=='object')return;
+  const keep={key:S.key,ytkey:S.ytkey};
+  Object.keys(S).forEach(k=>{if(!(k in o))delete S[k]});Object.assign(S,o);
+  if(!S.key)S.key=keep.key||'';if(!S.ytkey&&keep.ytkey)S.ytkey=keep.ytkey;
+  if(!Array.isArray(S.custom))S.custom=[];if(!S.doneAt)S.doneAt={};if(!S.part)S.part={};
+  S.custom.forEach(c=>{if(!SCENES.some(s=>s.id===c.id))SCENES.push(c)});
+  for(let i=SCENES.length-1;i>=0;i--){if(SCENES[i].custom&&!S.custom.some(c=>c.id===SCENES[i].id))SCENES.splice(i,1)}
+  if(['hoy','escenas','frases','progreso'].includes(view)&&!rev.on)paint();
+}
+window.addEventListener('storage',e=>{if(e.key===KEY)syncFromStore()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncFromStore()});
 document.addEventListener('change',e=>{
   if(e.target.id!=='bk-file')return;const f=e.target.files&&e.target.files[0];if(!f)return;
   const r=new FileReader();r.onload=()=>{try{
