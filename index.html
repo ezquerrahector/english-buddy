@@ -201,6 +201,7 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 .row.mini .chip{min-height:38px;padding:0 14px;font-size:.9rem}
 details.gen summary{cursor:pointer;list-style:none}
 details.gen summary::-webkit-details-marker{display:none}
+.gear{color:var(--muted);display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%}.gear:hover,.gear:focus-visible{color:var(--fg,#fff);background:rgba(255,255,255,.08)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:min(92vw,520px);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:40;font-size:.9rem;font-weight:700}
 .composer input,.keybox input{background:var(--surface);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:0 16px;min-height:48px;font:inherit;font-size:16px;width:100%}
 .keybox{display:grid;gap:10px;margin:8px 0}
@@ -240,7 +241,7 @@ details.gen summary::-webkit-details-marker{display:none}
 <body>
 <header class="top">
   <div class="brand">English<i>Buddy</i></div>
-  <div class="status" id="status" role="status"><span class="dot"></span><span id="status-t">Listo</span></div>
+  <div style="display:flex;align-items:center;gap:14px"><div class="status" id="status" role="status"><span class="dot"></span><span id="status-t">Listo</span></div><a class="gear" href="#ajustes" aria-label="Configuración"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></a></div>
 </header>
 <main>
   <section id="v-hoy" class="view"></section>
@@ -255,6 +256,7 @@ details.gen summary::-webkit-details-marker{display:none}
   <section id="v-frases" class="view"></section>
   <section id="v-practica" class="view"></section>
   <section id="v-escribir" class="view"></section>
+  <section id="v-ajustes" class="view"></section>
   <section id="v-progreso" class="view"></section>
 </main>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -1127,7 +1129,7 @@ function vHoy(){
   <div class="card" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Meta de hoy</b><span style="color:var(--muted)">${Math.min(m,gl)} de ${gl} min</span></div>
     <div class="lpr" role="progressbar" aria-valuemin="0" aria-valuemax="${gl}" aria-valuenow="${Math.min(m,gl)}"><i style="width:${pg}%"></i></div>
     <small style="color:var(--muted)">${m>=gl?'Meta cumplida. Tu racha de hoy está segura.':'Practica '+(gl-m)+' min más para cumplir tu meta.'}</small>
-    <details><summary style="cursor:pointer;color:var(--muted);font-size:.85rem">Cambiar meta y ver congeladores (${S.freezes})</summary><div class="row" role="group" aria-label="Meta diaria" style="margin-top:8px">${[5,10,15,20].map(x=>`<button class="chip" data-act="goal" data-v="${x}" aria-pressed="${S.goal===x}">${x} min</button>`).join('')}</div><small style="color:var(--muted);display:block;margin-top:6px">Un congelador protege tu racha si un día no practicas. Ganas uno cada 7 días seguidos (máximo 2) y se usa solo.</small></details></div>
+    <small style="color:var(--muted)">Meta de ${S.goal} min · cámbiala en Configuración</small></div>
   <h2>Tu siguiente paso</h2>
   <a class="card autocard" href="#leccion-${rt.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span><span><b>${started?'Continuar':'Empezar'}: ${rt.lvl} · lección ${rt.n}</b><small>${esc(rt.t)} · ${lesMin(rt)} min · solo audio</small></span></a>
   <h2>Reto de hoy · ${n} de 3</h2><p class="lead sm" style="margin-top:-4px">${n===3?'Reto completo. Mañana hay uno nuevo.':'Toca cada uno para hacerlo. Cambian cada día.'}</p>
@@ -1136,7 +1138,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 48</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 49</span></div>`;
 }
 
 function vEscenas(){
@@ -1555,7 +1557,7 @@ function bubble(role,p,keep){
 async function send(text,hidden){
   text=(text||'').trim();
   if(!text||busy)return;
-  if(!S.key){const kb=$('#keybox');if(kb)kb.hidden=false;toast('Primero agrega tu API key de OpenAI.');return}
+  if(!S.key){const kb=$('#keybox');location.hash='#ajustes';toast('Primero agrega tu API key de OpenAI.');return}
   busy=true;
   if(!hidden){bubble('me',text);bump('msgs')}
   chat.push({role:'user',content:text});
@@ -1582,15 +1584,8 @@ function vHablar(){
   return `<h1 class="h1">Habla con Alex</h1>
   <p class="lead sm">Practica conversación. Alex responde corto, en inglés, y te corrige una cosa a la vez. Elige un escenario o escribe «Hi!».</p>
   <div class="row" role="group" aria-label="Escenario">${SCEN.map(s=>`<button class="chip" data-act="scn" data-v="${s.id}" aria-pressed="${scen===s.id}">${esc(s.t)}</button>`).join('')}</div>
-  <div class="row"><button class="btn sm" data-act="spk-toggle">Voz de Alex: ${S.speak?'sí':'no'}</button><button class="btn sm" data-act="hands-toggle" aria-pressed="${!!S.hands}">Manos libres: ${S.hands?'sí':'no'}</button><button class="btn sm ghost" data-act="neural-toggle">Voz natural: ${S.neural===false?'no':'sí'}</button><button class="btn sm ghost" data-act="key-open">${S.key?'Ajustes':'Ajustes · falta key'}</button><button class="btn sm ghost" data-act="new-chat">Nueva conversación</button></div>
-  <details class="card gen"><summary><b>Voz en español</b></summary>${esVoiceCard()}</details>
-  <div class="card keybox" id="keybox" hidden>
-    <p><b>API key de OpenAI</b>. Se guarda solo en este navegador. Consíguela en <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. Si compartes el equipo, bórrala al terminar.</p>
-    <input id="ki" type="password" placeholder="sk-..." autocomplete="off" aria-label="API key de OpenAI" value="${esc(S.key)}">
-    <div class="row" style="margin:0"><button class="btn sm pri" data-act="key-save">Guardar</button><button class="btn sm ghost" data-act="key-del">Borrar key</button></div>
-    <p id="kmsg" aria-live="polite"></p>
-  </div>
-  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="row"><a class="btn sm ghost" href="#ajustes">${S.key?'Configuración':'Configuración · falta key'}</a><button class="btn sm ghost" data-act="new-chat">Nueva conversación</button></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
   <div class="composer"><button class="mic" id="micb" data-act="mic" aria-label="Hablar en inglés">${I.mic}</button><input id="ci" type="text" placeholder="Escribe o toca el micrófono" autocomplete="off" aria-label="Tu mensaje"><button class="btn pri" data-act="send">Enviar</button></div>`;
 }
 function afterHablar(){
@@ -1719,11 +1714,7 @@ function vProgreso(){
   <h2>Escenas completadas</h2>
   ${(()=>{const L=SCENES.filter(s=>S.done[s.id]);if(!L.length)return '<p class="lead sm">Todavía ninguna. Termina una escena y aparece aquí con su fecha.</p>';
     return '<ul>'+L.sort((a,b)=>((S.doneAt[b.id]||{}).d||'').localeCompare((S.doneAt[a.id]||{}).d||'')).map(s=>{const r=S.doneAt[s.id]||{};const f=r.d?new Date(r.d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'';return `<li><a class="card mi ok" href="#escena-${s.id}"><span class="ck">${I.check}</span><span class="t">${esc(s.t)}<small>${esc([r.m,f,r.n>1?r.n+' veces':''].filter(Boolean).join(' · ')||'Hecha')}</small></span></a></li>`}).join('')+'</ul>'})()}
-  ${syncBoxHTML()}
-  <h2>Copia de seguridad</h2>
-  <p class="lead sm">Tu progreso vive en este navegador. Si borras los datos del sitio o cambias de teléfono, se pierde. Guarda una copia (no incluye tus claves).</p>
-  <div class="row"><button class="btn sm pri" data-act="bk-export">Guardar copia</button><label class="btn sm ghost" for="bk-file">Restaurar copia</label><input id="bk-file" type="file" accept="application/json,.json" hidden></div>
-  <div class="row" style="margin-top:24px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`;
+  <p class="lead sm" style="margin-top:24px"><a href="#ajustes">Copia de seguridad, cuenta de Google y más: Configuración</a></p>`;
 }
 
 
@@ -1844,7 +1835,7 @@ function gQueue(){
   if(gready())gT=setTimeout(()=>gSync(true),4000);
 }
 async function gSync(quiet){
-  if(gbusy)return;gbusy=true;if(view==='progreso')paint();
+  if(gbusy)return;gbusy=true;if(view==='ajustes'||view==='progreso')paint();
   try{
     if(!gready())await gAuth('');
     const lst=await(await gApi('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent("name='"+GFILE+"' and trashed=false"))).json();
@@ -1869,7 +1860,7 @@ async function gSync(quiet){
   }catch(e){
     gFail++;
     if(!quiet){toast(e&&e.status===403?'Google no dejó usar Drive. Revisa que aceptaste el permiso.':e&&e.message==='popup_closed'||/popup/.test((e&&e.message)||'')?'No se completó el acceso con Google.':'No pude sincronizar. Revisa tu conexión e inténtalo de nuevo.')}
-  }finally{gbusy=false;if(['progreso','hoy','escenas','frases'].includes(view)&&!rev.on)paint()}
+  }finally{gbusy=false;if(['progreso','ajustes','hoy','escenas','frases'].includes(view)&&!rev.on)paint()}
 }
 function syncBoxHTML(){
   const s=S.sync||{};
@@ -1907,6 +1898,32 @@ async function H_esTest(){
   try{ttsDown=false;toast('Probando la voz…');const u=await audioURL(txt,esV(),'@es3');haltAudio();await playURL(u,1)}
   catch(err){toast('OpenAI respondió: '+(err&&err.message?err.message:'error'))}
 }
+
+/* ---- Configuración ---- */
+function vAjustes(){
+  const sec=(t,inner)=>`<h2>${t}</h2><div style="display:grid;gap:12px">${inner}</div>`;
+  const chips=(act,arr,cur)=>`<div class="row" style="margin:0">${arr.map(a=>`<button class="chip" data-act="${act}" data-v="${a[0]}" aria-pressed="${String(cur)===String(a[0])}">${a[1]}</button>`).join('')}</div>`;
+  const lbl=t=>`<p class="eyebrow" style="margin:0">${t}</p>`;
+  return `<h1 class="h1">Configuración</h1><p class="lead sm">Tus preferencias se guardan en este teléfono.</p>
+  ${sec('Voz y audio',`${esVoiceCard()}
+    <div class="card" style="display:grid;gap:8px">${lbl('Velocidad del inglés')}${chips('set-rate',[[0.8,'0.8×'],[1,'1×'],[1.2,'1.2×']],S.rate)}
+      <div class="row" style="margin:0"><button class="btn sm ghost" data-act="neural-toggle">Voz natural: ${S.neural===false?'no':'sí'}</button><button class="btn sm ghost" data-act="voz-test">Probar voz en inglés</button></div></div>`)}
+  ${sec('Práctica',`<div class="card" style="display:grid;gap:8px">${lbl('Meta diaria')}${chips('goal',[[5,'5 min'],[10,'10 min'],[15,'15 min'],[20,'20 min']],S.goal)}<small style="color:var(--muted)">Congeladores de racha: ${S.freezes}. Ganas uno cada 7 días seguidos (máximo 2) y se usa solo si un día no practicas.</small></div>
+    <div class="card" style="display:grid;gap:8px">${lbl('Audio de las escenas')}<div class="row" style="margin:0">${LANGS.map(x=>`<button class="chip" data-act="set-sclang" data-v="${x[0]}" aria-pressed="${(S.scLang||'en')===x[0]}">${x[1]}</button>`).join('')}</div>
+      ${lbl('Modo dormido: apagar en')}${chips('set-sleep',[[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'60 min']],S.sleepMin)}
+      <div class="row" style="margin:0"><button class="chip" data-act="auto-pause" aria-pressed="${S.autoPause!==false}">Modo Auto: pausa para repetir</button></div></div>
+    <div class="card" style="display:grid;gap:8px"><b>Tu nivel</b><span class="tip">Empiezas en ${S.startAt||'la lección A1-1'}. Si sientes que es muy fácil o muy difícil, repite la prueba.</span><div class="row" style="margin:0"><a class="btn sm" href="#nivel">Prueba de nivel</a></div></div>`)}
+  ${sec('Hablar con Alex',`<div class="card" style="display:grid;gap:8px"><div class="row" style="margin:0"><button class="btn sm" data-act="spk-toggle">Voz de Alex: ${S.speak?'sí':'no'}</button><button class="btn sm" data-act="hands-toggle" aria-pressed="${!!S.hands}">Manos libres: ${S.hands?'sí':'no'}</button></div></div>
+    <div class="card keybox" id="keybox"><p><b>API key de OpenAI</b>${S.key?' · guardada':' · falta'}. Se guarda solo en este navegador. Consíguela en <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. Si compartes el equipo, bórrala al terminar.</p>
+      <input id="ki" type="password" placeholder="sk-..." autocomplete="off" aria-label="API key de OpenAI" value="${esc(S.key)}">
+      <div class="row" style="margin:0"><button class="btn sm pri" data-act="key-save">Guardar</button><button class="btn sm ghost" data-act="key-del">Borrar key</button></div><p id="kmsg" aria-live="polite"></p></div>
+    <div class="card"><b>Videos de YouTube</b><span class="tip" style="display:block;margin:4px 0 8px">La clave de YouTube se pega en la pantalla de videos.</span><a class="btn sm" href="#video">Abrir videos</a></div>`)}
+  ${sec('Cuenta y datos',`${syncBoxHTML()}
+    <div class="card" style="display:grid;gap:8px"><b>Copia de seguridad</b><span class="tip">Tu progreso vive en este navegador. Si borras los datos del sitio o cambias de teléfono, se pierde. La copia no incluye tus claves.</span><div class="row" style="margin:0"><button class="btn sm pri" data-act="bk-export">Guardar copia</button><label class="btn sm ghost" for="bk-file">Restaurar copia</label><input id="bk-file" type="file" accept="application/json,.json" hidden></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`)}
+  <p class="tip" style="margin-top:20px">Versión ${APPV}</p>`;
+}
+const APPV=49;
 function sceneGuided(sc){
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms});
   const sp=[...new Set(sc.lines.map(l=>l.w))];
@@ -2094,10 +2111,9 @@ function vLeccion(){
     <button data-act="les-next" aria-label="Bloque siguiente">${ic.next}Sigue</button>
   </div>
   ${lesS.sleep?`<p class="eyebrow">Apagar en</p><div class="row" role="group" aria-label="Temporizador">${[15,30,45,60].map(m=>`<button class="chip" data-act="les-min" data-v="${m}" aria-pressed="${S.sleepMin===m}">${m} min</button>`).join('')}</div><p class="warn">Repite en voz baja las frases en inglés con su significado, de esta lección y las siguientes de tu nivel. Al terminar el tiempo baja el volumen y se detiene. Deja el teléfono conectado y el volumen del teléfono bajo.</p>`
-   :`<p class="eyebrow">Velocidad del inglés</p><div class="row" role="group" aria-label="Velocidad">${[0.8,1,1.2].map(r=>`<button class="chip" data-act="auto-rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}</div>`}
+   :`<p class="tip" style="margin:8px 0">Velocidad ${S.rate}× · voces y más opciones en <a href="#ajustes">Configuración</a></p>`}
   ${voiceNote()}
-  ${esVoiceCard()}
-  <div class="row"><button class="btn sm ghost" data-act="voz-test">Probar voz</button><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
+  <div class="row"><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
   ${(()=>{const nx=nextAfter(L.id);return nx&&S.ldone[L.id]&&!lesS.on?`<a class="card autocard" href="#${lesS.sleep?'dormir':'leccion'}-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg></span><span><b>Siguiente: ${esc(nx.t)}</b><small>${nx.lvl} · lección ${nx.n}</small></span></a>`:''})()}
   <h2>Frases de esta lección</h2>
   <ul>${L.ph.map((p,i)=>`<li class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0"><b>${esc(p[0])}</b><small style="display:block;color:var(--muted)">${esc(p[1])}</small></span><button class="chip" data-act="les-save" data-v="${i}"${hasCard(p[0])?' disabled':''}>${hasCard(p[0])?'Guardada':'Guardar'}</button></li>`).join('')}</ul>
@@ -2137,7 +2153,7 @@ function vNivel(){
   <p class="tip">Elige la opción correcta. Si no estás seguro, elige la que mejor te suene.</p>`;
 }
 /* ===== Enrutador ===== */
-const VIEWS={nivel:vNivel,lecciones:vLecciones,leccion:vLeccion,auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,practica:vPractica,escribir:vEscribir,progreso:vProgreso};
+const VIEWS={nivel:vNivel,lecciones:vLecciones,leccion:vLeccion,auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,practica:vPractica,ajustes:vAjustes,escribir:vEscribir,progreso:vProgreso};
 function paint(){
   const el=$('#v-'+view);
   try{
@@ -2200,7 +2216,7 @@ const H={
     gAuth('select_account').then(async()=>{
       let email='';try{const u=await(await gApi('https://www.googleapis.com/oauth2/v3/userinfo')).json();email=u.email||''}catch(e){}
       S.sync={on:true,email};save();gdirty=false;return gSync(false);
-    }).catch(e=>{gmsg='No pude entrar con Google. Si saliste de la ventana, vuelve a intentarlo.';if(view==='progreso')paint()});
+    }).catch(e=>{gmsg='No pude entrar con Google. Si saliste de la ventana, vuelve a intentarlo.';if(view==='ajustes'||view==='progreso')paint()});
   },
   'g-sync'(){gSync(false)},
   'g-out'(){try{if(gtok&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(gtok,()=>{})}catch(e){}gtok='';gdirty=false;S.sync={};save();toast('Saliste de tu cuenta. Tu avance sigue en este dispositivo.');paint()},
@@ -2256,15 +2272,15 @@ const H={
   },
   scn(b){
     scen=b.dataset.v;uiSet('scen',scen);chat=[];chatUI=[];paint();
-    if(!S.key){$('#keybox').hidden=false;toast('Agrega tu API key para empezar.');return}
+    if(!S.key){location.hash='#ajustes';toast('Agrega tu API key para empezar.');return}
     send('Start the scene with your first line.',true);
   },
   'spk-toggle'(){S.speak=!S.speak;save();if(!S.speak&&synth)synth.cancel();paint()},
-  'key-open'(){const k=$('#keybox');k.hidden=!k.hidden},
+  'key-open'(){location.hash='#ajustes'},
   'key-save'(){
     const v=($('#ki').value||'').trim();
     if(!/^sk-/.test(v)){$('#kmsg').textContent='La key debe empezar con sk-.';return}
-    S.key=v;save();$('#kmsg').textContent='Guardada en este navegador.';$('#keybox').hidden=true;toast('API key guardada.');
+    S.key=v;save();$('#kmsg').textContent='Guardada en este navegador.';toast('API key guardada.');
   },
   'key-del'(){S.key='';save();$('#ki').value='';$('#kmsg').textContent='Key borrada.'},
   async install(){if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;paint()},
@@ -2369,6 +2385,9 @@ const H={
     }catch(e){wr.out='No pude conectar con OpenAI. Revisa tu conexión.'}
     wr.busy=false;paint();const e3=$('#wr-free');if(e3)e3.value=text;
   },
+  'set-rate'(b){S.rate=parseFloat(b.dataset.v);save();paint()},
+  'set-sleep'(b){S.sleepMin=+b.dataset.v;save();paint()},
+  'set-sclang'(b){S.scLang=b.dataset.v;save();paint()},
   'dr-go'(b){dr.k=b.dataset.v;dr.on=false;dr.fin=null;location.hash='#practica'},
   'dr-kind'(b){dr.k=b.dataset.v;dr.on=false;dr.fin=null;paint()},
   'dr-start'(){const {L,due,fresh}=dDue(dr.k);const q=due.map(c=>c.id).concat(due.length?[]:fresh.slice(0,10).map(c=>c.id));if(!q.length){toast('No hay nada nuevo por ahora.');return}dr={k:dr.k,on:true,q,i:0,flip:false,ok:0,fin:null};paint()},
