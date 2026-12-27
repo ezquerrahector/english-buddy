@@ -184,6 +184,15 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 .ill{margin:10px 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
 .ill img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
 .ill .btn,.ill .tip{margin:12px}
+#ytbox{margin:10px 0 14px}
+#ytbox input{background:var(--surface);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:0 16px;min-height:44px;font:inherit;font-size:16px;flex:1;min-width:0}
+.ytl{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.ytv{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;font:inherit}
+.ytv.on{border-color:var(--tally)}
+.ytv img{width:128px;height:72px;object-fit:cover;border-radius:8px;background:var(--surface-2)}
+.ytv span{display:grid;gap:2px;min-width:0}
+.ytv b{font-size:.9rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ytv small{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -335,7 +344,8 @@ let rev={on:false,q:[],i:0,flip:false};
 let chat=[],chatUI=[];
 let delArm=0,vbusy=false,prefill='';
 let act={me:'',on:false,hard:false,scores:[],turn:null,lis:false};
-let installEv=null,findNote='';
+let installEv=null,findNote='',pendingSearch='';
+let yt={q:'',res:[],busy:false,err:'',sel:''};
 const ILL={1:'img/scene-1.svg',2:'img/scene-2.svg',3:'img/scene-3.svg',4:'img/scene-4.svg',5:'img/scene-5.svg'};
 const QS={1:'funny coffee shop ordering scene sitcom',2:'late to work excuses boss funny scene sitcom',3:'neighbor dog ruined garden funny scene sitcom',4:'canceling plans fake sick funny scene sitcom',5:'late for job interview funny scene comedy'};
 const illUrls=new Map(),illBusy=new Set();
@@ -624,11 +634,45 @@ async function buildScene(txt,gen){
   const gender={};if(gen&&o.gender&&typeof o.gender==='object')cast.forEach(n=>{const g=o.gender[n];if(g==='f'||g==='m')gender[n]=g});
   return{gender,q:o.q?String(o.q).slice(0,80):'',img:o.img?String(o.img).slice(0,300):'',t:String(o.title||'Mi escena').slice(0,60),lvl:['A2','B1','B2'].includes(o.lvl)?o.lvl:S.level,blurb:String(o.blurb||'Tu escena, desmenuzada línea por línea.').slice(0,140),cast,lines};
 }
+
+/* ---- Buscar en YouTube sin salir de la app (YouTube Data API, clave propia y gratuita) ---- */
+const dec=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+async function ytSearch(q){
+  if(!S.ytkey||!q)return;
+  yt.q=q;yt.busy=true;yt.err='';yt.res=[];yt.sel='';ytPaint();
+  try{
+    const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=moderate&maxResults=8&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(S.ytkey));
+    const j=await r.json();
+    if(j.error)throw new Error(j.error.message||'Error de YouTube');
+    yt.res=(j.items||[]).filter(i=>i.id&&i.id.videoId).map(i=>({id:i.id.videoId,t:dec(i.snippet.title),ch:dec(i.snippet.channelTitle),im:((i.snippet.thumbnails||{}).medium||(i.snippet.thumbnails||{}).default||{}).url||''}));
+    if(!yt.res.length)yt.err='No encontré videos. Prueba con otras palabras.';
+  }catch(e){yt.err=(e&&e.name==='TypeError')?'No pude conectar con YouTube. Revisa tu conexión.':(e&&e.message||'Error de YouTube')}
+  yt.busy=false;ytPaint();
+}
+function ytPaint(){const el=$('#ytbox');if(el)el.innerHTML=ytHTML()}
+function ytHTML(){
+  if(!S.ytkey)return `<div class="card"><p><b>Ver los resultados aquí mismo</b></p>
+  <p class="tip">YouTube no deja abrir su página dentro de otra app, pero con una clave gratuita la app busca por ti y muestra los videos y el reproductor sin salir. Se hace una sola vez.</p>
+  <details class="esd"><summary>Cómo conseguir la clave</summary><ol class="tip" style="padding-left:18px;margin:8px 0">
+  <li>Entra a <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> y crea un proyecto.</li>
+  <li>En «APIs y servicios», «Biblioteca», busca <b>YouTube Data API v3</b> y toca Habilitar.</li>
+  <li>En «Credenciales», «Crear credenciales», elige <b>Clave de API</b>.</li>
+  <li>Edita la clave: en «Restricciones de aplicación» elige <b>Sitios web</b> y agrega <b>ezquerrahector.github.io/*</b>. En «Restricciones de API» elige solo YouTube Data API v3.</li>
+  <li>Copia la clave y pégala abajo. No la pegues en el chat.</li></ol></details>
+  <div class="row" style="margin:8px 0 0"><input id="ytk" type="password" placeholder="Clave de YouTube (AIza…)" autocomplete="off" aria-label="Clave de API de YouTube"><button class="btn sm pri" data-act="yt-key-save">Guardar</button></div></div>`;
+  const res=yt.res.map(v=>`<li><button class="ytv${yt.sel===v.id?' on':''}" data-act="yt-pick" data-v="${esc(v.id)}"><img src="${esc(v.im)}" alt="" loading="lazy"><span><b>${esc(v.t)}</b><small>${esc(v.ch)}</small></span></button></li>`).join('');
+  return `<div class="row" style="margin-top:0"><input id="ytq" type="search" value="${esc(yt.q)}" placeholder="Busca una escena, serie o película" autocomplete="off" aria-label="Buscar en YouTube"><button class="btn sm pri" data-act="yt-search"${yt.busy?' disabled':''}>${yt.busy?'Buscando…':'Buscar'}</button></div>
+  ${yt.err?`<p class="tip">${esc(yt.err)}</p>`:''}
+  ${yt.sel?`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt.sel)}?rel=0&playsinline=1" title="Video elegido" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="row"><button class="btn sm pri" data-act="yt-goto">Usar este video: pegar el texto</button></div>`:''}
+  ${res?`<ul class="ytl">${res}</ul>`:''}
+  <p class="tip"><button class="btn sm ghost" data-act="yt-key-del">Quitar mi clave</button></p>`;
+}
 function vVideo(){
   const pf=prefill;prefill='';const fn=findNote;findNote='';
   return `<a class="back" href="#escenas">← Escenas</a>
   ${fn?`<div class="card inst"><p><b>Busqué «${esc(fn)}» en YouTube</b></p><p class="tip">Se abrió en otra pestaña. Cuando encuentres el video, copia su link, regresa aquí y pégalo abajo. Si no apareció la pestaña, <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(fn)}" target="_blank" rel="noopener">ábrela con este enlace</a>.</p></div>`:''}
   <h1 class="h1">Escena con tu video</h1>
+  <div id="ytbox">${ytHTML()}</div>
   <p class="lead sm">Ve la escena de tu serie, pega sus subtítulos y ChatGPT los separa línea por línea, con traducción, expresiones y ejercicios. Para tu estudio personal.</p>
   <div class="vform">
     <label for="vlink">Link del video (opcional)</label>
@@ -985,6 +1029,7 @@ function route(){
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   paint();window.scrollTo(0,0);
+  if(view==='video'&&pendingSearch){const q=pendingSearch;pendingSearch='';ytSearch(q)}
 }
 
 /* ===== Acciones ===== */
@@ -1097,10 +1142,16 @@ const H={
   'act-type'(){const t=act.turn,v=($('#act-ty')||{}).value;if(t&&v&&v.trim())evalTurn(t,v.trim(),curSc(),playTok)},
   'find-video'(b){
     const sc=SCENES.find(s=>s.id===+b.dataset.i)||curSc(),q=ytQuery(sc);
+    if(S.ytkey){pendingSearch=q;yt.q=q;location.hash='#video';return}
     findNote=q;
     try{window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener')}catch(e){}
     location.hash='#video';
   },
+  'yt-key-save'(){const v=($('#ytk')||{}).value;if(!v||v.trim().length<20){toast('Pega la clave completa de YouTube.');return}S.ytkey=v.trim();save();if(yt.q)ytSearch(yt.q);else ytPaint();toast('Clave guardada en este navegador.')},
+  'yt-key-del'(){S.ytkey='';save();yt={q:yt.q,res:[],busy:false,err:'',sel:''};ytPaint()},
+  'yt-search'(){const q=(($('#ytq')||{}).value||'').trim();if(q)ytSearch(q)},
+  'yt-goto'(){const t=$('#vtxt');if(t){t.scrollIntoView({block:'center',behavior:'smooth'});t.focus({preventScroll:true})}},
+  'yt-pick'(b){yt.sel=b.dataset.v;ytPaint();const l=$('#vlink');if(l)l.value='https://www.youtube.com/watch?v='+yt.sel;const p=document.querySelector('#ytbox .vid');if(p)p.scrollIntoView({block:'center',behavior:'smooth'})},
   'make-ill'(b){makeIll(+b.dataset.i)},
   'lib-use'(b){prefill=LIB[+b.dataset.i].use||'';location.hash='#video'},
   'del-custom'(b){
@@ -1130,7 +1181,7 @@ const H={
   }
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=H[b.dataset.act];if(f)f(b)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ci'){e.preventDefault();H.send()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ci'){e.preventDefault();H.send()}if(e.key==='Enter'&&e.target.id==='ytq'){e.preventDefault();H['yt-search']()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAudio()}});
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='hoy')paint()});
