@@ -864,7 +864,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 36</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 37</span></div>`;
 }
 
 function vEscenas(){
@@ -1348,7 +1348,7 @@ function vFrases(){
   const list=S.saved.length?`<h2>Todas tus frases · ${S.saved.length}</h2><ul>${S.saved.map(c=>`<li><article class="card sv"><p class="sub"><span class="s">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${c.note?`<p class="tip" style="white-space:pre-line">${esc(c.note)}</p>`:''}<div class="acts"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button><button class="btn sm ghost" data-act="del-card" data-i="${esc(c.id)}">Quitar</button></div></article></li>`).join('')}</ul>`
     :`<div class="card"><p>Aún no guardas frases.</p><p class="tip">En cualquier escena, toca «Desglose» y luego «Guardar frase». También puedes guardar las frases de series.</p><div class="row"><a class="btn pri" href="#escenas">Ir a las escenas</a></div></div>`;
   const nxl=routeLes();
-  const nav=`<div class="card" style="display:grid;gap:8px;margin:6px 0 10px"><b>¿Quieres repasar frases nuevas?</b><span class="tip">Las frases nuevas llegan al hacer cada lección. Aquí puedes cargar las de la lección ${nxl.lvl}-${nxl.n} y repasarlas ya, antes de escucharla.</span><button class="btn pri" data-act="rev-next">Repasar las frases de la lección ${nxl.n}: ${esc(nxl.t)}</button></div><div class="row" style="margin:6px 0 10px;gap:8px">${rev.on?'<button class="btn sm" data-act="rev-exit">Terminar y guardar avance</button>':''}<a class="btn sm ${rev.on?'ghost':''}" href="#leccion-${nxl.id}">Siguiente lección: ${esc(nxl.t)} →</a></div>`;
+  const nav=`<div class="card" style="display:grid;gap:8px;margin:6px 0 10px"><b>¿Quieres repasar frases nuevas?</b><span class="tip">Las frases nuevas llegan al hacer cada lección. Aquí puedes cargar las de la lección ${nxl.lvl}-${nxl.n} y repasarlas ya, antes de escucharla.</span><button class="btn pri" data-act="rev-next">Repasar las frases de la lección ${nxl.n}: ${esc(nxl.t)}</button></div><div class="row" style="margin:6px 0 10px;gap:8px">${rev.on?'<button class="btn sm" data-act="rev-exit">Ya me las sé: terminar y guardar</button>':''}<a class="btn sm ${rev.on?'ghost':''}" href="#leccion-${nxl.id}">Siguiente lección: ${esc(nxl.t)} →</a></div>`;
   return `<h1 class="h1">Mis frases</h1><p class="lead sm">Repaso con intervalos: las que fallas vuelven pronto, las que sabes tardan más.</p>${nav}${top}${list}`;
 }
 
@@ -1974,7 +1974,7 @@ const H={
   'say-card'(b){const c=S.saved.find(x=>x.id===b.dataset.i);if(c)say(c.en)},
   'del-card'(b){const id=b.dataset.i;S.saved=S.saved.filter(x=>x.id!==id);S.delc[id]=Date.now();save();paint()},
   'rev-start'(){rev={on:true,q:dueCards().map(c=>c.id),i:0,flip:false,ok:0,fin:null};paint()},
-  'rev-exit'(){save();const n=rev.i;if(n>0)S.revDay=today();save();rev.on=false;rev.fin=n>0?{n,ok:rev.ok}:null;toast(n>0?'Avance guardado.':'Repaso cerrado.');paint()},
+  'rev-exit'(){const rest=rev.q.slice(rev.i);rest.forEach(id=>{const c=S.saved.find(x=>x.id===id);if(c){c.next=addDays(today(),1);bump('cards')}});S.revDay=today();save();const n=rev.q.length;rev.on=false;rev.fin=n>0?{n,ok:rev.ok+rest.length}:null;toast(rest.length?'Guardado. '+rest.length+' frases pasan a mañana.':'Avance guardado.');paint()},
   'rev-all'(){const q=S.saved.map(c=>c.id);for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}rev={on:true,q,i:0,flip:false,ok:0,fin:null};paint()},
   'rev-next'(){const L=routeLes();let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today(),at:Date.now()});n++}});save();const q=L.ph.map(p=>p[0]);rev={on:true,q,i:0,flip:false,ok:0,fin:null};toast(n?n+' frases nuevas agregadas.':'Repaso de esta lección.');paint()},
   'rev-flip'(){rev.flip=true;paint()},
