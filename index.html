@@ -863,6 +863,7 @@ if(!S.sync||typeof S.sync!=='object')S.sync={};
 if(!S.ldone||typeof S.ldone!=='object')S.ldone={};
 if(![5,10,15,20].includes(S.goal))S.goal=10;
 if(!S.vd||typeof S.vd!=='object')S.vd={};
+if(!S.esFix){S.esFix=1;S.esModel='';}
 if(!['en','en2','es-en','es-en2','en-es'].includes(S.scLang))S.scLang='en';
 if(!Array.isArray(S.frozen))S.frozen=[];
 if(!(S.freezes>=0))S.freezes=0;
@@ -947,7 +948,7 @@ function voiceId(who,sc){
 }
 const NAT='Sound like a real person talking, not a recording or a robot: relaxed, warm, natural rhythm, contractions, varied intonation and normal breathing. Never monotone, never over-enunciate. Say only the given words, nothing else.';
 function styleFor(e){
-  if(e==='@es3')return 'Eres una locutora mexicana nativa de la Ciudad de México que enseña inglés a un amigo. Habla con acento mexicano natural, sin acento extranjero ni anglosajón. Usa entonación viva y expresiva: sube la voz en las preguntas, baja con calma al cerrar una idea, enfatiza las palabras importantes y haz pausas pequeñas en las comas y en los puntos. Ritmo conversacional, ni lento ni apurado, con calidez y buen ánimo, como alguien que sonríe mientras habla. Nunca suenes monótona, plana, leyendo un guion ni como asistente virtual. Pronuncia las palabras o frases en inglés con acento natural de inglés estadounidense. Di solo el texto dado, nada más.';
+  if(e==='@es3')return 'Eres una locutora mexicana nativa de la Ciudad de México que enseña inglés a un amigo. Habla con acento mexicano natural, sin acento extranjero ni anglosajón. Usa entonación viva y expresiva: sube la voz en las preguntas, baja con calma al cerrar una idea, enfatiza las palabras importantes y haz pausas pequeñas en las comas y en los puntos. Ritmo moderado y constante, ni apurado ni arrastrado, sin cortar las frases en pedazos ni hacer pausas largas entre palabras; une las oraciones cortas como si fueran un solo comentario, con calidez y buen ánimo, como alguien que sonríe mientras habla. Nunca suenes monótona, plana, leyendo un guion ni como asistente virtual. Pronuncia las palabras o frases en inglés con acento natural de inglés estadounidense. Di solo el texto dado, nada más.';
   if(e&&e.startsWith('@teach')){
     const m=e.split(':')[1]||'';
     const pace=m==='slow'?' Speak a little slower than normal conversation, still natural and smooth.':m==='fast'?' Speak a little faster than normal, like fluent everyday speech.':m==='soft'?' Speak softly and calmly in a low, gentle, relaxed voice, as if reading to someone about to fall asleep.':' Speak at a comfortable, natural conversational pace.';
@@ -1138,7 +1139,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 49</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 50</span></div>`;
 }
 
 function vEscenas(){
@@ -1889,7 +1890,7 @@ const lesById=id=>{const m=/^ESC-(\d+)$/.exec(id);if(m){const sc=SCENES.find(s=>
 function esVoiceCard(){
   return `<div class="card" style="display:grid;gap:8px;margin:8px 0"><b>Voz en español</b><span class="tip">Escoge la que suene más natural y toca «Probar». Se usa en todas las lecciones y escenas.</span>
   <div class="row" role="group" aria-label="Voz en español" style="margin:0">${ESV.map(v=>`<button class="chip" data-act="esv" data-v="${v[0]}" aria-pressed="${esV()===v[0]}">${v[1]}</button>`).join('')}</div>
-  <div class="row" style="margin:0"><button class="chip" data-act="esm" aria-pressed="${S.esModel==='hd'}">Calidad HD${S.esModel==='hd'?': sí':': no'}</button><button class="btn sm ghost" data-act="esv-test">Probar</button></div></div>`;
+  <div class="row" style="margin:0"><button class="chip" data-act="esm" aria-pressed="${S.esModel==='hd'}">Calidad HD${S.esModel==='hd'?': sí':': no'}</button><span class="tip" style="align-self:center">${S.esModel==='hd'?'El HD no admite entonación; suena más plano.':'Recomendado: sin HD.'}</span><button class="btn sm ghost" data-act="esv-test">Probar</button></div></div>`;
 }
 
 async function H_esTest(){
@@ -1923,7 +1924,7 @@ function vAjustes(){
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`)}
   <p class="tip" style="margin-top:20px">Versión ${APPV}</p>`;
 }
-const APPV=49;
+const APPV=50;
 function sceneGuided(sc){
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms});
   const sp=[...new Set(sc.lines.map(l=>l.w))];
@@ -1957,7 +1958,9 @@ function sceneSteps(sc){
 }
 const pmsFor=en=>Math.max(2600,1500+String(en).trim().split(/\s+/).length*620);
 function chunksOf(en){const w=String(en).replace(/\s+/g,' ').trim().split(' ');if(w.length<=3)return[];const n=w.length;return[w.slice(n-Math.ceil(n/3)).join(' '),w.slice(n-Math.ceil(2*n/3)).join(' ')]}
-function lesSteps(L,sleep){
+function mergeN(st){const o=[];for(const s of st){const q=o[o.length-1];if(s.k==='n'&&q&&q.k==='n'){q.t=q.t.replace(/[.!?]?\s*$/,'. ')+s.t}else o.push(Object.assign({},s))}return o}
+function lesSteps(L,sleep){return mergeN(lesSteps0(L,sleep))}
+function lesSteps0(L,sleep){
   if(L.scene)return sleep?sceneSteps(L.scene):sceneGuided(L.scene);
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms}),vo=j=>j%2?'M':'F';
   if(sleep){
