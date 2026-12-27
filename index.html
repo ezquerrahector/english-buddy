@@ -2015,7 +2015,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=H[b.dataset.act];if(f)f(b)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ci'){e.preventDefault();H.send()}if(e.key==='Enter'&&e.target.id==='ytq'){e.preventDefault();H['yt-search']()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!auto.on&&!lesS.on){stopAudio()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!auto.on&&!lesS.on&&!cur.playing){stopAudio()}});
 tickFreeze();save();
 if(froze)setTimeout(()=>toast('Usé un congelador para proteger tu racha de ayer.'),600);
 window.addEventListener('hashchange',route);
