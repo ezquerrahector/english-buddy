@@ -617,7 +617,7 @@ const dueCards=()=>{const t=today();return S.saved.filter(c=>c.next<=t)};
 /* ---- Estado de la interfaz ---- */
 let view='hoy',scF='all',scen='free',busy=false,micBusy=false,resetArm=false;
 let cur={id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1};
-let rev={on:false,q:[],i:0,flip:false};
+let rev={on:false,q:[],i:0,flip:false,ok:0,fin:null};
 let chat=[],chatUI=[];
 let delArm=0,vbusy=false,prefill='';
 let act={me:'',on:false,hard:false,scores:[],turn:null,lis:false};
@@ -1275,8 +1275,8 @@ function vHablar(){
   return `<h1 class="h1">Habla con Alex</h1>
   <p class="lead sm">Practica conversación. Alex responde corto, en inglés, y te corrige una cosa a la vez. Elige un escenario o escribe «Hi!».</p>
   <div class="row" role="group" aria-label="Escenario">${SCEN.map(s=>`<button class="chip" data-act="scn" data-v="${s.id}" aria-pressed="${scen===s.id}">${esc(s.t)}</button>`).join('')}</div>
-  <div class="row"><button class="btn sm" data-act="spk-toggle">Voz de Alex: ${S.speak?'sí':'no'}</button><button class="btn sm" data-act="hands-toggle" aria-pressed="${!!S.hands}">Manos libres: ${S.hands?'sí':'no'}</button><button class="btn sm ghost" data-act="neural-toggle">Voz natural: ${S.neural===false?'no':'sí'}</button><button class="btn sm ghost" data-act="key-open">Ajustes</button><button class="btn sm ghost" data-act="new-chat">Nueva conversación</button></div>
-  <div class="card keybox" id="keybox"${S.key?' hidden':''}>
+  <div class="row"><button class="btn sm" data-act="spk-toggle">Voz de Alex: ${S.speak?'sí':'no'}</button><button class="btn sm" data-act="hands-toggle" aria-pressed="${!!S.hands}">Manos libres: ${S.hands?'sí':'no'}</button><button class="btn sm ghost" data-act="neural-toggle">Voz natural: ${S.neural===false?'no':'sí'}</button><button class="btn sm ghost" data-act="key-open">${S.key?'Ajustes':'Ajustes · falta key'}</button><button class="btn sm ghost" data-act="new-chat">Nueva conversación</button></div>
+  <div class="card keybox" id="keybox" hidden>
     <p><b>API key de OpenAI</b>. Se guarda solo en este navegador. Consíguela en <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. Si compartes el equipo, bórrala al terminar.</p>
     <input id="ki" type="password" placeholder="sk-..." autocomplete="off" aria-label="API key de OpenAI" value="${esc(S.key)}">
     <div class="row" style="margin:0"><button class="btn sm pri" data-act="key-save">Guardar</button><button class="btn sm ghost" data-act="key-del">Borrar key</button></div>
@@ -1303,9 +1303,12 @@ function vFrases(){
       <div class="acts" style="justify-content:center"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button></div>
       ${rev.flip?`<div class="acts" style="justify-content:center"><button class="btn" data-act="rev-ans" data-v="0">Otra vez</button><button class="btn pri" data-act="rev-ans" data-v="1">La sabía</button></div>`:`<button class="btn pri" data-act="rev-flip">Mostrar significado</button>`}
     </div>`;
+  }else if(rev.fin){
+    const rt=routeLes(),n=rev.fin.n,ok=rev.fin.ok;
+    top=`<div class="card" style="border-color:var(--good);display:grid;gap:10px"><b>¡Repaso terminado!</b><span>Repasaste ${n} ${n===1?'frase':'frases'} y ${ok===n?'las sabías todas':'sabías '+ok}. Quedó registrado en tu avance de hoy.</span><a class="btn" href="#leccion-${rt.id}" style="text-align:center">Siguiente lección: ${esc(rt.t)} →</a><a class="btn ghost" href="#hoy" style="text-align:center">Ir a Hoy</a></div>${due.length?`<p class="tip">Quedan ${due.length} por repasar de nuevo (las que fallaste vuelven pronto).</p><div class="row"><button class="btn sm" data-act="rev-start">Repasar de nuevo</button></div>`:''}`;
   }else{
     top=due.length?`<div class="card"><p>Tienes <b>${due.length}</b> ${due.length===1?'frase lista':'frases listas'} para repasar.</p><div class="row"><button class="btn pri" data-act="rev-start">Empezar repaso</button></div></div>`
-      :S.saved.length?`<div class="card"><p>Estás al día. Vuelve mañana para el siguiente repaso.</p></div>`:'';
+      :S.saved.length?`<div class="card"><p>Estás al día. Vuelve mañana para el siguiente repaso.</p><div class="row"><a class="btn sm" href="#leccion-${routeLes().id}">Ir a la siguiente lección</a></div></div>`:'';
   }
   const list=S.saved.length?`<h2>Todas tus frases · ${S.saved.length}</h2><ul>${S.saved.map(c=>`<li><article class="card sv"><p class="sub"><span class="s">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${c.note?`<p class="tip" style="white-space:pre-line">${esc(c.note)}</p>`:''}<div class="acts"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button><button class="btn sm ghost" data-act="del-card" data-i="${esc(c.id)}">Quitar</button></div></article></li>`).join('')}</ul>`
     :`<div class="card"><p>Aún no guardas frases.</p><p class="tip">En cualquier escena, toca «Desglose» y luego «Guardar frase». También puedes guardar las frases de series.</p><div class="row"><a class="btn pri" href="#escenas">Ir a las escenas</a></div></div>`;
@@ -1741,7 +1744,7 @@ function route(){
   const m=h.match(/^escena-(\d+)$/);
   const lm=h.match(/^(leccion|dormir)-([A-Z0-9]+-\d+)$/);
   let v=m?'escena':lm?'leccion':h;if(!VIEWS[v]||v==='escena'&&!m||v==='leccion'&&!lm)v='hoy';
-  stopAudio();resetArm=false;delArm=0;rev.on=false;
+  stopAudio();resetArm=false;delArm=0;rev.on=false;rev.fin=null;
   if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1}}
   if(lm){const L=lesById(lm[2]);lesS.id=L.id;lesS.sleep=lm[1]==='dormir'||!!L.scene;lesS.steps=lesSteps(L,lesS.sleep);lesS.i=0;lesS.cur=null;lesS.wait=0;lesS.prep=null;lesS.fin=false}
   if(v==='nivel'){plc.i=0;plc.a=[]}
@@ -1928,12 +1931,13 @@ const H={
   send(){const i=$('#ci');const t=i.value;i.value='';send(t)},
   'say-card'(b){const c=S.saved.find(x=>x.id===b.dataset.i);if(c)say(c.en)},
   'del-card'(b){S.saved=S.saved.filter(x=>x.id!==b.dataset.i);save();paint()},
-  'rev-start'(){rev={on:true,q:dueCards().map(c=>c.id),i:0,flip:false};paint()},
+  'rev-start'(){rev={on:true,q:dueCards().map(c=>c.id),i:0,flip:false,ok:0,fin:null};paint()},
   'rev-flip'(){rev.flip=true;paint()},
   'rev-ans'(b){
     const c=S.saved.find(x=>x.id===rev.q[rev.i]),ok=b.dataset.v==='1';
+    if(ok)rev.ok++;
     if(c){c.box=ok?Math.min(c.box+1,3):0;c.next=addDays(today(),[0,1,3,7][c.box]);bump('cards')}
-    save();rev.i++;rev.flip=false;if(rev.i>=rev.q.length)rev.on=false;paint();
+    save();rev.i++;rev.flip=false;if(rev.i>=rev.q.length){rev.on=false;rev.fin={n:rev.q.length,ok:rev.ok}}paint();
   },
   reset(){
     if(!resetArm){resetArm=true;paint();return}
