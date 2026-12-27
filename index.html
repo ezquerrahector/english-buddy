@@ -625,6 +625,8 @@ let rev={on:false,q:[],i:0,flip:false,ok:0,fin:null};
 let chat=[],chatUI=[];
 let delArm=0,vbusy=false,prefill='';
 let act={me:'',on:false,hard:false,scores:[],turn:null,lis:false};
+if(!S.ui||typeof S.ui!=='object'||Array.isArray(S.ui))S.ui={};
+const uiSet=(k,v)=>{S.ui[k]=v;save()};
 let installEv=null,findNote='',pendingSearch='';
 let yt={q:'',res:[],busy:false,err:'',sel:''};
 const ILL={1:'img/scene-1.svg',2:'img/scene-2.svg',3:'img/scene-3.svg',4:'img/scene-4.svg',5:'img/scene-5.svg'};
@@ -900,6 +902,7 @@ function vEscenas(){
   `:''}`;
 }
 let escT='escenas';
+try{const u=S.ui;if(['listen','act','cloze','dict','shadow'].includes(u.mode))cur.mode=u.mode;if(u.es===true)cur.es=true;if(['all','A2','B1','B2'].includes(u.scF))scF=u.scF;if(['escenas','videos','series'].includes(u.escT))escT=u.escT;if(u.hard===true)act.hard=true;if(typeof u.scen==='string'&&SCEN.some(s=>s.id===u.scen))scen=u.scen}catch(e){}
 
 /* ---- Escena con tu propio video ---- */
 function ytId(u){
@@ -1782,7 +1785,7 @@ function route(){
   const lm=h.match(/^(leccion|dormir)-([A-Z0-9]+-\d+)$/);
   let v=m?'escena':lm?'leccion':h;if(!VIEWS[v]||v==='escena'&&!m||v==='leccion'&&!lm)v='hoy';
   stopAudio();resetArm=false;delArm=0;rev.on=false;rev.fin=null;
-  if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1}}
+  if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:cur.mode,es:cur.es,open:-1,res:{},playing:false,ix:-1}}
   if(lm){const L=lesById(lm[2]);lesS.id=L.id;lesS.sleep=lm[1]==='dormir'||!!L.scene;lesS.steps=lesSteps(L,lesS.sleep);lesS.i=0;lesS.cur=null;lesS.wait=0;lesS.prep=null;lesS.fin=false}
   if(v==='nivel'){plc.i=0;plc.a=[]}
   view=v;
@@ -1802,7 +1805,7 @@ const H={
     try{ttsDown=false;toast('Probando la voz natural…');const u=await audioURL(txt,VF,'@teach');haltAudio();await playURL(u,1);toast('Se usó la voz natural de OpenAI.')}
     catch(err){toast('OpenAI respondió: '+(err&&err.message?err.message:'error')+'. Se usará la voz del navegador.');paint()}
   },
-  esctab(b){escT=b.dataset.v;paint()},
+  esctab(b){escT=b.dataset.v;uiSet('escT',escT);paint()},
   goal(b){S.goal=+b.dataset.v;save();paint()},
   'les-save'(b){const L=lesById(lesS.id),p=L.ph[+b.dataset.v];if(p)addCard(p[0],p[1],'Lección '+L.lvl+'-'+L.n);paintLes()},
   'les-saveall'(){const L=lesById(lesS.id);let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today(),at:Date.now()});n++}});save();toast(n?n+' frases guardadas.':'Ya tenías todas guardadas.');paintLes()},
@@ -1835,10 +1838,10 @@ const H={
   'auto-pause'(){S.autoPause=S.autoPause===false;save();paintAuto()},
   'auto-scene'(b){const was=auto.on;auto.id=+b.dataset.v;auto.i=0;if(was){sayTok++;haltAudio();autoRun()}else{msMeta();paintAuto()}},
   lvl(b){S.level=b.dataset.v;save();paint()},
-  flt(b){scF=b.dataset.v;paint()},
-  mode(b){stopAudio();cur.mode=b.dataset.v;cur.res=S.part[cur.id+'|'+cur.mode]||{};cur.open=-1;paint()},
+  flt(b){scF=b.dataset.v;uiSet('scF',scF);paint()},
+  mode(b){stopAudio();cur.mode=b.dataset.v;uiSet('mode',cur.mode);cur.res=S.part[cur.id+'|'+cur.mode]||{};cur.open=-1;paint()},
   rate(b){S.rate=parseFloat(b.dataset.v);save();refreshCtl()},
-  'toggle-es'(){cur.es=!cur.es;paint()},
+  'toggle-es'(){cur.es=!cur.es;uiSet('es',cur.es);paint()},
   'play-all'(){playAll()},
   'sc-lang'(){const k=LANGS.findIndex(x=>x[0]===(S.scLang||'en'));S.scLang=LANGS[(k+1)%LANGS.length][0];save();toast('Audio: '+LANGS[(k+1)%LANGS.length][1]);if(cur.playing)playAll(scPos());else refreshCtl()},
   'sc-step'(b){scStep(parseInt(b.dataset.v,10)||0)},
@@ -1875,7 +1878,7 @@ const H={
     micBusy=false;refreshLine(i);checkDone();
   },
   scn(b){
-    scen=b.dataset.v;chat=[];chatUI=[];paint();
+    scen=b.dataset.v;uiSet('scen',scen);chat=[];chatUI=[];paint();
     if(!S.key){$('#keybox').hidden=false;toast('Agrega tu API key para empezar.');return}
     send('Start the scene with your first line.',true);
   },
@@ -1936,7 +1939,7 @@ const H={
   },
   'act-role'(b){stopAudio();act.me=b.dataset.v;paint()},
   'act-swap'(b){act.me=b.dataset.v;paint();runAct()},
-  'act-hard'(){act.hard=!act.hard;const on=act.on;if(!on)paint();else{const c=document.querySelector('[data-act=act-hard]');if(c)c.setAttribute('aria-pressed',act.hard)}},
+  'act-hard'(){act.hard=!act.hard;uiSet('hard',act.hard);const on=act.on;if(!on)paint();else{const c=document.querySelector('[data-act=act-hard]');if(c)c.setAttribute('aria-pressed',act.hard)}},
   'act-go'(){if(act.on){stopAudio();turnUI('');actBtn();return}runAct()},
   'act-mic'(){const t=act.turn;if(t){if(act.lis)return;listenTurn(t,curSc(),playTok)}},
   'act-hear'(){const t=act.turn;if(t){const sc=curSc();say(t.L.en,{who:t.L.w,sc,e:t.L.e})}},
