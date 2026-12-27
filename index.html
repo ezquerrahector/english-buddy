@@ -1061,6 +1061,7 @@ const HINTS={
 function ctlHTML(){
   return `${cur.mode==='act'?'':`<div class="fbar" role="group" aria-label="Controles de la escena"><button class="btn" data-act="sc-step" data-v="-1" aria-label="Línea anterior">⏮</button><button class="btn pri" data-act="play-all">${cur.playing?'⏸ Pausar':I.play+' '+(scPos()>0?'Continuar':'Reproducir')}</button><button class="btn" data-act="sc-step" data-v="1" aria-label="Línea siguiente">⏭</button></div>`}
   ${[0.8,1,1.2].map(r=>`<button class="chip" data-act="rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}
+  ${cur.mode==='act'?'':`<button class="chip" data-act="sc-lang">Audio: ${(LANGS.find(x=>x[0]===(cur.lang||'en'))||LANGS[0])[1]}</button>`}
   ${cur.mode==='listen'?`<button class="chip" data-act="toggle-es" aria-pressed="${cur.es}">Subtítulos en español</button>`:''}`;
 }
 function playerHTML(sc){
@@ -1213,18 +1214,32 @@ async function playAll(from){
     from=scPos();if(from>=sc.lines.length)from=0;
   }
   stopAudio();const tok=++playTok;cur.playing=true;cur.posId=sc.id;refreshCtl();
-  prefetch(sc.lines[from],sc);
-  for(let i=from;i<sc.lines.length;i++){
+  const seq=[];const L=sc.lines.length,mode=cur.lang||'en';
+  if(mode==='es-en'&&from===0){for(let i=0;i<L;i++)seq.push({i,l:'es'})}
+  for(let i=from;i<L;i++){seq.push({i,l:'en'});if(mode==='line')seq.push({i,l:'es'})}
+  if(seq[0].l==='en')prefetch(sc.lines[from],sc);
+  for(let k=0;k<seq.length;k++){
     if(tok!==playTok)return;
-    cur.ix=i;cur.pos=i;markNow(i);
-    if(i+1<sc.lines.length)prefetch(sc.lines[i+1],sc);
-    const ok=await say(sc.lines[i].en,{who:sc.lines[i].w,sc,e:sc.lines[i].e});
+    const {i,l}=seq[k];cur.ix=i;cur.pos=i;markNow(i);
+    let ok;
+    if(l==='es'){ok=await sayES(sc.lines[i].es)}
+    else{
+      const nx=seq[k+1];if(nx&&nx.l==='en')prefetch(sc.lines[nx.i],sc);
+      ok=await say(sc.lines[i].en,{who:sc.lines[i].w,sc,e:sc.lines[i].e});
+      if(ok)bump('lines');
+    }
     if(tok!==playTok)return;
     if(!ok){stopAudio();cur.playing=false;refreshCtl();return}
-    bump('lines');await sleep(350);
+    await sleep(l==='es'?500:350);
   }
   if(tok===playTok){cur.playing=false;cur.ix=-1;cur.pos=0;markNow(-1);refreshCtl();markDone(sc,'Escuchar');toast('Escena completada y guardada.')}
 }
+async function sayES(t){
+  haltAudio();const my=++sayTok;
+  if(neuralOn()){try{setStatus('Reproduciendo');const u=await audioURL(t,NARR,'@es');if(my!==sayTok)return false;const ok=await playURL(u,1);if(my===sayTok)setStatus(null);return ok}catch(e){if(my!==sayTok)return false}}
+  return synthLang(t,'es',1);
+}
+const LANGS=[['en','Solo inglés'],['es-en','Español y luego inglés'],['line','Inglés y su traducción, línea por línea']];
 function scStep(d){
   const sc=curSc(),at=cur.playing&&cur.ix>=0?cur.ix:scPos();
   const n=Math.min(sc.lines.length-1,Math.max(0,at+d));
@@ -1820,6 +1835,7 @@ const H={
   rate(b){S.rate=parseFloat(b.dataset.v);save();refreshCtl()},
   'toggle-es'(){cur.es=!cur.es;paint()},
   'play-all'(){playAll()},
+  'sc-lang'(){const k=LANGS.findIndex(x=>x[0]===(cur.lang||'en'));cur.lang=LANGS[(k+1)%LANGS.length][0];toast('Audio: '+LANGS[(k+1)%LANGS.length][1]);if(cur.playing)playAll(scPos());else refreshCtl()},
   'sc-step'(b){scStep(parseInt(b.dataset.v,10)||0)},
   async 'play-line'(b){
     const i=+b.dataset.i,L=curSc().lines[i];
