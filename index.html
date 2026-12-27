@@ -192,6 +192,12 @@ nav a[aria-current=page]{color:var(--text)}
 nav a[aria-current=page] svg{stroke:var(--tally)}
 .fbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:999px;background:rgba(24,25,28,.96);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.55)}
 .fbar .btn{min-height:48px;white-space:nowrap}
+.lfb{gap:6px;max-width:calc(100vw - 20px)}
+.lfb button{display:flex;align-items:center;gap:6px;min-height:52px;padding:0 12px;font-size:.92rem;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:inherit;font-weight:700;white-space:nowrap}
+.lfb .go{background:var(--tally);color:var(--tally-ink);border-color:var(--tally);padding:0 18px}
+.lfb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+.lfb .go svg{fill:currentColor;stroke:none}
+#v-leccion{padding-bottom:84px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:min(92vw,520px);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:40;font-size:.9rem;font-weight:700}
 .composer input,.keybox input{background:var(--surface);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:0 16px;min-height:48px;font:inherit;font-size:16px;width:100%}
 .keybox{display:grid;gap:10px;margin:8px 0}
@@ -864,7 +870,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 37</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 38</span></div>`;
 }
 
 function vEscenas(){
@@ -1715,7 +1721,7 @@ function vLeccion(){
   <div class="aut"><div class="now" aria-live="polite"><span class="who">${L.scene?'Escena '+L.n+' · modo dormido':L.lvl+' · Lección '+L.n+' de '+LES.filter(x=>x.lvl===L.lvl).length} · ${pct}% escuchado</span><span class="en" style="${st&&st.k==='n'?'color:var(--muted);font-size:1.05rem;font-weight:600':''}">${esc(now)}</span></div>
   ${lesS.wait&&lesS.on?`<div class="wbar" aria-label="Tu turno"><i style="animation-duration:${lesS.wait}ms"></i></div>`:`<div class="lpr" aria-hidden="true"><i style="width:${pct}%"></i></div>`}
   ${(()=>{const nx=nextAfter(L.id);return lesS.fin&&!lesS.on?`<div class="card" style="display:grid;gap:10px;border-color:var(--good)"><b>¡Lección completada!</b>${nx?`<a class="btn" href="#leccion-${nx.id}" style="text-align:center">Siguiente lección: ${esc(nx.t)} →</a>`:'<span style="color:var(--muted)">Terminaste todas las lecciones. Repasa las que quieras.</span>'}<button class="btn ghost" data-act="les-toggle">Repetir esta lección</button></div>`:''})()}
-  <div class="big">
+  <div class="fbar lfb" role="group" aria-label="Controles de la lección">
     <button data-act="les-prev" aria-label="Bloque anterior">${ic.prev}Atrás</button>
     <button class="go" data-act="les-toggle" aria-label="${lesS.on?'Pausar':'Empezar'}">${lesS.on?ic.pause:ic.play}${lesS.on?'Pausa':'Empezar'}</button>
     <button data-act="les-next" aria-label="Bloque siguiente">${ic.next}Sigue</button>
