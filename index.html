@@ -190,6 +190,8 @@ nav a{display:flex;overflow:hidden;flex-direction:column;align-items:center;gap:
 nav a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current=page]{color:var(--text)}
 nav a[aria-current=page] svg{stroke:var(--tally)}
+.fbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:999px;background:rgba(24,25,28,.96);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.55)}
+.fbar .btn{min-height:48px;white-space:nowrap}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:min(92vw,520px);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:40;font-size:.9rem;font-weight:700}
 .composer input,.keybox input{background:var(--surface);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:0 16px;min-height:48px;font:inherit;font-size:16px;width:100%}
 .keybox{display:grid;gap:10px;margin:8px 0}
@@ -1057,7 +1059,7 @@ const HINTS={
   shadow:'Escucha y repite en voz alta. Marcamos qué palabras reconoció el micrófono.'
 };
 function ctlHTML(){
-  return `${cur.mode==='act'?'':`<button class="btn" data-act="sc-step" data-v="-1" aria-label="Línea anterior">⏮</button><button class="btn pri" data-act="play-all">${cur.playing?'⏸ Pausar':I.play+' '+(scPos()>0?'Continuar':'Reproducir escena')}</button><button class="btn" data-act="sc-step" data-v="1" aria-label="Línea siguiente">⏭</button>`}
+  return `${cur.mode==='act'?'':`<div class="fbar" role="group" aria-label="Controles de la escena"><button class="btn" data-act="sc-step" data-v="-1" aria-label="Línea anterior">⏮</button><button class="btn pri" data-act="play-all">${cur.playing?'⏸ Pausar':I.play+' '+(scPos()>0?'Continuar':'Reproducir')}</button><button class="btn" data-act="sc-step" data-v="1" aria-label="Línea siguiente">⏭</button></div>`}
   ${[0.8,1,1.2].map(r=>`<button class="chip" data-act="rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}
   ${cur.mode==='listen'?`<button class="chip" data-act="toggle-es" aria-pressed="${cur.es}">Subtítulos en español</button>`:''}`;
 }
@@ -1080,7 +1082,7 @@ function vEscena(){
   <div class="ctl" id="ctl">${ctlHTML()}</div>
   <div class="modes" role="group" aria-label="Modo de práctica">${[['listen','Escuchar'],['act','Actuar'],['cloze','Completar'],['dict','Dictado'],['shadow','Repetir']].map(([k,l])=>`<button class="chip" data-act="mode" data-v="${k}" aria-pressed="${cur.mode===k}">${l}</button>`).join('')}</div>
   <p class="hint" id="hint">${HINTS[cur.mode]}${cur.mode==='shadow'&&!SR?' Tu navegador no tiene reconocimiento de voz: usa Chrome o Safari.':''}</p>
-  ${cur.mode==='act'?actHTML(sc):`<div id="lines">${sc.lines.map((_,i)=>lineHTML(sc,i)).join('')}</div>`}`;
+  ${cur.mode==='act'?actHTML(sc):`<div id="lines" style="padding-bottom:84px">${sc.lines.map((_,i)=>lineHTML(sc,i)).join('')}</div>`}`;
 }
 
 /* ---- Modo Actuar: tú haces un personaje, la app hace al otro ---- */
