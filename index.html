@@ -1216,8 +1216,7 @@ async function playAll(from){
   }
   stopAudio();const tok=++playTok;cur.playing=true;cur.posId=sc.id;refreshCtl();
   const seq=[];const L=sc.lines.length,mode=cur.lang||'en';
-  if(mode==='es-en'&&from===0){for(let i=0;i<L;i++)seq.push({i,l:'es'})}
-  for(let i=from;i<L;i++){seq.push({i,l:'en'});if(mode==='line')seq.push({i,l:'es'})}
+  for(let i=from;i<L;i++){if(mode==='es-en')seq.push({i,l:'es'});seq.push({i,l:'en'});if(mode==='en-es')seq.push({i,l:'es'})}
   if(seq[0].l==='en')prefetch(sc.lines[from],sc);
   for(let k=0;k<seq.length;k++){
     if(tok!==playTok)return;
@@ -1240,7 +1239,7 @@ async function sayES(t){
   if(neuralOn()){try{setStatus('Reproduciendo');const u=await audioURL(t,NARR,'@es');if(my!==sayTok)return false;const ok=await playURL(u,1);if(my===sayTok)setStatus(null);return ok}catch(e){if(my!==sayTok)return false}}
   return synthLang(t,'es',1);
 }
-const LANGS=[['en','Solo inglés'],['es-en','Español y luego inglés'],['line','Inglés y su traducción, línea por línea']];
+const LANGS=[['en','Solo inglés'],['es-en','Cada línea: español y luego inglés'],['en-es','Cada línea: inglés y luego español']];
 function scStep(d){
   const sc=curSc(),at=cur.playing&&cur.ix>=0?cur.ix:scPos();
   const n=Math.min(sc.lines.length-1,Math.max(0,at+d));
