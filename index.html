@@ -1139,7 +1139,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 55</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 56</span></div>`;
 }
 
 function vEscenas(){
@@ -1924,7 +1924,7 @@ function vAjustes(){
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`)}
   <p class="tip" style="margin-top:20px">Versión ${APPV}</p>`;
 }
-const APPV=55;
+const APPV=56;
 function sceneGuided(sc){
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms});
   const sp=[...new Set(sc.lines.map(l=>l.w))];
@@ -2121,7 +2121,8 @@ function vLeccion(){
   <div class="row"><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
   ${(()=>{const nx=nextAfter(L.id);return nx&&S.ldone[L.id]&&!lesS.on?`<a class="card autocard" href="#${lesS.sleep?'dormir':'leccion'}-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg></span><span><b>Siguiente: ${esc(nx.t)}</b><small>${nx.lvl} · lección ${nx.n}</small></span></a>`:''})()}
   <h2>Frases de esta lección</h2>
-  <ul>${L.ph.map((p,i)=>`<li class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0"><b>${esc(p[0])}</b><small style="display:block;color:var(--muted)">${esc(p[1])}</small></span><button class="chip" data-act="les-save" data-v="${i}"${hasCard(p[0])?' disabled':''}>${hasCard(p[0])?'Guardada':'Guardar'}</button></li>`).join('')}</ul>
+  <p class="tip">Toca una frase para escucharla.</p>
+  <ul>${L.ph.map((p,i)=>`<li class="card" style="display:flex;align-items:center;gap:10px"><button data-act="les-say" data-v="${i}" aria-label="Escuchar: ${esc(p[0])}" style="flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer"><b>${esc(p[0])}</b><small style="display:block;color:var(--muted)">${esc(p[1])}</small></button><button class="chip" data-act="les-save" data-v="${i}"${hasCard(p[0])?' disabled':''}>${hasCard(p[0])?'Guardada':'Guardar'}</button></li>`).join('')}</ul>
   <div class="row"><button class="btn sm ghost" data-act="les-saveall">Guardar las 5 frases</button></div>
   ${!S.ldone[L.id]&&!lesS.on?`<div class="row"><button class="btn sm ghost" data-act="les-mark">Ya la hice: marcar como hecha</button></div>`:''}
   ${S.ldone[L.id]?`<p class="tip">Ya hiciste esta lección ${S.ldone[L.id].n>1?S.ldone[L.id].n+' veces':'1 vez'}. Repetirla ayuda.</p>`:''}
@@ -2206,6 +2207,7 @@ const H={
   },
   esctab(b){escT=b.dataset.v;uiSet('escT',escT);paint()},
   goal(b){S.goal=+b.dataset.v;save();paint()},
+  'les-say'(b){const L=lesById(lesS.id),p=L.ph[+b.dataset.v];if(!p)return;if(lesS.on){toast('Detén la lección para escuchar una frase suelta.');return}say(p[0])},
   'les-save'(b){const L=lesById(lesS.id),p=L.ph[+b.dataset.v];if(p)addCard(p[0],p[1],'Lección '+L.lvl+'-'+L.n);paintLes()},
   'les-saveall'(){const L=lesById(lesS.id);let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today(),at:Date.now()});n++}});save();toast(n?n+' frases guardadas.':'Ya tenías todas guardadas.');paintLes()},
   'plc-ans'(b){plcAns(+b.dataset.v)},
