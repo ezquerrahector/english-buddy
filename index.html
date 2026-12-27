@@ -903,7 +903,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 42</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 43</span></div>`;
 }
 
 function vEscenas(){
@@ -1601,7 +1601,7 @@ function sceneSteps(sc){
   const vo=w=>{const i=Math.max(0,sp.indexOf(w));let v=sexOf(sc,w,i)==='f'?'F':'M';if(sp.length>1&&sexOf(sc,sp[0],0)===sexOf(sc,sp[1],1)&&i%2===1)v=v==='F'?'M':'F';return v};
   sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(800)});
   P(2500);
-  sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(pmsFor(l.en)+800);N(l.es);P(2200);E(l.en,vo(l.w));P(2600)});
+  sc.lines.forEach((l,i)=>{E(l.en,vo(l.w),i===0);P(1100);E(l.en,vo(l.w));P(pmsFor(l.en)+600);N(l.es);P(1800);E(l.en,vo(l.w));P(2400)});
   return st;
 }
 const pmsFor=en=>Math.max(2600,1500+String(en).trim().split(/\s+/).length*620);
@@ -1611,7 +1611,7 @@ function lesSteps(L,sleep){
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms}),vo=j=>j%2?'M':'F';
   if(sleep){
     L.dlg.forEach((x,i)=>{E(x[1],x[0],i===0);P(3200)});
-    L.ph.forEach((p,j)=>{E(p[0],vo(j),j===0);P(pmsFor(p[0])+1500);N(p[1]);P(2200);E(p[0],vo(j+1));P(3000)});
+    L.ph.forEach((p,j)=>{E(p[0],vo(j),j===0);P(1300);E(p[0],vo(j));P(pmsFor(p[0])+1200);N(p[1]);P(2000);E(p[0],vo(j+1));P(2800)});
     return st;
   }
   N('Lección '+L.n+'. '+L.t+'.'+(L.obj?' Objetivo: '+L.obj:'')+' Escucha la conversación completa. Todavía no te preocupes por entenderla toda.',true);
