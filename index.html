@@ -675,7 +675,7 @@ function voiceId(who,sc){
 }
 const NAT='Sound like a real person talking, not a recording or a robot: relaxed, warm, natural rhythm, contractions, varied intonation and normal breathing. Never monotone, never over-enunciate. Say only the given words, nothing else.';
 function styleFor(e){
-  if(e==='@es')return 'You are a friendly Mexican Spanish speaker guiding a friend through an English lesson. Speak natural Mexican Spanish, warm and conversational, and pronounce any English words naturally in English. '+NAT;
+  if(e==='@es2')return 'Habla como una persona mexicana de la Ciudad de México en una plática relajada con un amigo. Español natural y cálido, con entonación expresiva que sube y baja, ritmo de conversación real, pausas cortas en las comas y sin tono de locutor ni de lector de noticias. Nunca suenes monótona ni robótica, ni leas con prisa. Si aparece alguna palabra en inglés, pronúnciala en inglés. Di solo el texto dado, nada más.';
   if(e&&e.startsWith('@teach')){
     const m=e.split(':')[1]||'';
     const pace=m==='slow'?' Speak a little slower than normal conversation, still natural and smooth.':m==='fast'?' Speak a little faster than normal, like fluent everyday speech.':m==='soft'?' Speak softly and calmly in a low, gentle, relaxed voice, as if reading to someone about to fall asleep.':' Speak at a comfortable, natural conversational pace.';
@@ -1243,7 +1243,7 @@ function scMeta(sc,i){try{if(!navigator.mediaSession)return;if(!sc){navigator.me
   navigator.mediaSession.metadata=new MediaMetadata({title:sc.lines[Math.max(0,i||0)].en,artist:sc.t,album:'English Buddy · Escenas',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});navigator.mediaSession.playbackState='playing'}catch(e){}}
 async function sayES(t){
   haltAudio();const my=++sayTok;
-  if(neuralOn()){try{setStatus('Reproduciendo');const u=await audioURL(t,NARR,'@es');if(my!==sayTok)return false;const ok=await playURL(u,1);if(my===sayTok)setStatus(null);return ok}catch(e){if(my!==sayTok)return false}}
+  if(neuralOn()){try{setStatus('Reproduciendo');const u=await audioURL(t,'marin','@es2');if(my!==sayTok)return false;const ok=await playURL(u,1);if(my===sayTok)setStatus(null);return ok}catch(e){if(my!==sayTok)return false}}
   return synthLang(t,'es',1);
 }
 const LANGS=[['en','Solo inglés'],['es-en','Cada línea: español y luego inglés'],['en-es','Cada línea: inglés y luego español']];
@@ -1604,7 +1604,7 @@ function synthLang(text,lang,rate){return new Promise(res=>{
   u.rate=rate||1;u.volume=lesVol();u.onend=()=>res(true);u.onerror=()=>res(false);synth.speak(u);
 })}
 function lesVol(){if(!lesS.sleep)return 1;const left=lesS.end-Date.now();return .42*Math.max(0,Math.min(1,left/60000))}
-const lesE=(s,sleep)=>s.k==='n'?'@es':(sleep?'@teach:soft':(S.rate<0.95?'@teach:slow':S.rate>1.05?'@teach:fast':'@teach'));
+const lesE=(s,sleep)=>s.k==='n'?'@es2':(sleep?'@teach:soft':(S.rate<0.95?'@teach:slow':S.rate>1.05?'@teach:fast':'@teach'));
 async function lesSay(st,tok){
   const nar=st.k==='n',rate=nar?1:(lesS.sleep?0.9:S.rate);
   if(neuralOn()){
