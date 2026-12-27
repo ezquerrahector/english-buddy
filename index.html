@@ -198,6 +198,9 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 .lfb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
 .lfb .go svg{fill:currentColor;stroke:none}
 #v-leccion{padding-bottom:84px}
+.row.mini .chip{min-height:38px;padding:0 14px;font-size:.9rem}
+details.gen summary{cursor:pointer;list-style:none}
+details.gen summary::-webkit-details-marker{display:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:min(92vw,520px);background:var(--text);color:var(--bg);padding:10px 14px;border-radius:12px;z-index:40;font-size:.9rem;font-weight:700}
 .composer input,.keybox input{background:var(--surface);border:1px solid var(--line);border-radius:999px;color:var(--text);padding:0 16px;min-height:48px;font:inherit;font-size:16px;width:100%}
 .keybox{display:grid;gap:10px;margin:8px 0}
@@ -870,7 +873,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 38</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 39</span></div>`;
 }
 
 function vEscenas(){
@@ -880,12 +883,11 @@ function vEscenas(){
   <p class="lead sm">Diálogos cortos y cómicos para escuchar, completar y repetir. Elige una pestaña.</p>
   <div class="row" role="group" aria-label="Secciones de escenas">${T.map(([k,l])=>`<button class="chip" data-act="esctab" data-v="${k}" aria-pressed="${escT===k}">${l}</button>`).join('')}</div>
   ${escT==='escenas'?`
-  <p class="eyebrow">Mostrar escenas de nivel</p>
-  <div class="row" role="group" aria-label="Filtrar por nivel">${['all','A2','B1','B2'].map(l=>`<button class="chip" data-act="flt" data-v="${l}" aria-pressed="${scF===l}">${l==='all'?'Todas':l}</button>`).join('')}</div>
-  <div class="card"><p class="eyebrow" style="margin-top:0">Un toque y listo</p><h3>Escena nueva de comedia</h3><p class="tip">ChatGPT escribe una escena original con audio y todos los ejercicios. Elige el nivel y un tema:</p>
+  <div class="row mini" role="group" aria-label="Mostrar escenas de nivel">${['all','A2','B1','B2'].map(l=>`<button class="chip" data-act="flt" data-v="${l}" aria-pressed="${scF===l}">${l==='all'?'Todas':l}</button>`).join('')}</div>
+  <details class="card gen"><summary><b>＋ Crear escena nueva con IA</b></summary><p class="tip">ChatGPT escribe una escena original con audio y todos los ejercicios. Elige el nivel y un tema:</p>
     <div class="row" role="group" aria-label="Nivel de la escena">${['A2','B1','B2'].map(l=>`<button class="chip" data-act="lvl" data-v="${l}" aria-pressed="${S.level===l}">${l}</button>`).join('')}</div>
     <div class="row" role="group" aria-label="Tema de la escena">${[['any','Sorpréndeme'],['airport','Aeropuerto'],['first date','Cita'],['supermarket','Súper'],['office','Oficina'],['restaurant','Restaurante'],['gym','Gimnasio'],['moving apartments','Mudanza']].map(([v,l])=>`<button class="chip" data-act="gen-scene" data-v="${v}">${l}</button>`).join('')}</div>
-  </div>
+  </details>
   <ul>${list.map(sc=>`<li><a class="card sc" href="#escena-${sc.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${sc.lvl}</span><span class="tag">${sc.lines.length} líneas</span>${S.done[sc.id]?`<span class="tag">${I.check} Hecha${S.doneAt[sc.id]?' · '+new Date(S.doneAt[sc.id].d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''}</span>`:''}</span><h3>${esc(sc.t)}</h3><p>${esc(sc.blurb)}</p></span></a></li>`).join('')}</ul>
   `:''}
   ${escT==='videos'?`
