@@ -440,6 +440,9 @@ function vEscenas(){
   return `<h1 class="h1">Escenas</h1>
   <p class="lead">Diálogos cortos y cómicos para escuchar, completar, dictar y repetir. Son originales, escritos para practicar el inglés que se oye en las series.</p>
   <div class="row" role="group" aria-label="Filtrar por nivel">${['all','A2','B1','B2'].map(l=>`<button class="chip" data-act="flt" data-v="${l}" aria-pressed="${scF===l}">${l==='all'?'Todas':l}</button>`).join('')}</div>
+  <div class="card"><p class="eyebrow" style="margin-top:0">Un toque y listo</p><h3>Escena nueva de comedia</h3><p class="tip">ChatGPT escribe una escena original para tu nivel (${esc(S.level)}), con audio y todos los ejercicios. Elige un tema:</p>
+    <div class="row" role="group" aria-label="Tema de la escena">${[['any','Sorpréndeme'],['airport','Aeropuerto'],['first date','Cita'],['supermarket','Súper'],['office','Oficina'],['restaurant','Restaurante'],['gym','Gimnasio'],['moving apartments','Mudanza']].map(([v,l])=>`<button class="chip" data-act="gen-scene" data-v="${v}">${l}</button>`).join('')}</div>
+  </div>
   <a class="card sc" href="#video"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">Nuevo</span></span><h3>Escena con tu propio video</h3><p>Pega el link de YouTube y los subtítulos de tu serie. ChatGPT los separa línea por línea, con traducción y ejercicios.</p></span></a>
   <ul>${list.map(sc=>`<li><a class="card sc" href="#escena-${sc.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${sc.lvl}</span><span class="tag">${sc.lines.length} líneas</span>${S.done[sc.id]?`<span class="tag">${I.check} Hecha</span>`:''}</span><h3>${esc(sc.t)}</h3><p>${esc(sc.blurb)}</p></span></a></li>`).join('')}</ul>
   <h2>Biblioteca de videos libres</h2>
@@ -484,9 +487,18 @@ function scenePrompt(){
   +`3) Also give "title" (max 5 words), "blurb" (one short Spanish sentence), "lvl" (A2, B1 or B2) and "cast" (array of speaker names, may be empty). `
   +`Reply with only one JSON object: {"title","blurb","lvl","cast","lines":[...]}.`;
 }
-async function buildScene(txt){
+function genPrompt(){
+  return `You are a sitcom comedy writer and English teacher for Spanish speakers from Mexico, CEFR level ${S.level}. Write an ORIGINAL funny dialogue between two characters about the topic the user gives. `
+  +`Rules: 10 to 12 short lines, natural spoken English with contractions and a few common idioms, vocabulary right for level ${S.level}, a small comic twist at the end. Never copy or imitate lines from existing shows or films. `
+  +`For each line give: "w" speaker name, "en" the line, "es" natural Mexican Spanish translation, "cz" ONE meaningful word taken from "en" (letters only, written exactly as in "en"), "k" an array of 1 or 2 useful expressions as [phrase written exactly as in "en", short Spanish explanation], and optional "p" a short Spanish pronunciation tip. `
+  +`Also give "title" (max 5 words), "blurb" (one short Spanish sentence), "lvl" (A2, B1 or B2) and "cast" (the two names). Reply with only one JSON object: {"title","blurb","lvl","cast","lines":[...]}.`;
+}
+function netMsg(e){
+  return (e&&e.name==='TypeError')?'No pude conectar con OpenAI. Revisa tu conexión e inténtalo otra vez.':(e&&e.message||'No se pudo armar la escena. Inténtalo otra vez.');
+}
+async function buildScene(txt,gen){
   const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
-    body:JSON.stringify({model:'gpt-4o-mini',temperature:.3,max_tokens:3500,response_format:{type:'json_object'},messages:[{role:'system',content:scenePrompt()},{role:'user',content:txt.slice(0,3500)}]})});
+    body:JSON.stringify({model:'gpt-4o-mini',temperature:gen?.9:.3,max_tokens:3500,response_format:{type:'json_object'},messages:[{role:'system',content:gen?genPrompt():scenePrompt()},{role:'user',content:txt.slice(0,3500)}]})});
   const j=await r.json();
   if(j.error)throw new Error('OpenAI respondió: '+j.error.message);
   const raw=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
@@ -586,7 +598,7 @@ function playerHTML(sc){
 function vEscena(){
   const sc=curSc();
   return `<a class="back" href="#escenas">← Escenas</a>
-  <div class="slate"><span class="slate-bar"></span><div class="in"><p class="eyebrow" style="margin-top:0">${sc.custom?'Tu video':'Escena '+sc.id} · Nivel ${sc.lvl} · ${sc.lines.length} líneas</p><h1 class="h1" style="margin:0">${esc(sc.t)}</h1><p class="lead sm">${esc(sc.blurb)}</p>${sc.cast&&sc.cast.length?`<p class="tip">Con ${sc.cast.map(esc).join(' y ')}</p>`:''}</div></div>
+  <div class="slate"><span class="slate-bar"></span><div class="in"><p class="eyebrow" style="margin-top:0">${sc.custom?(sc.gen?'Escena nueva':'Tu video'):'Escena '+sc.id} · Nivel ${sc.lvl} · ${sc.lines.length} líneas</p><h1 class="h1" style="margin:0">${esc(sc.t)}</h1><p class="lead sm">${esc(sc.blurb)}</p>${sc.cast&&sc.cast.length?`<p class="tip">Con ${sc.cast.map(esc).join(' y ')}</p>`:''}</div></div>
   ${playerHTML(sc)}
   <div class="ctl" id="ctl">${ctlHTML()}</div>
   <div class="modes" role="group" aria-label="Modo de práctica">${[['listen','Escuchar'],['cloze','Completar'],['dict','Dictado'],['shadow','Repetir']].map(([k,l])=>`<button class="chip" data-act="mode" data-v="${k}" aria-pressed="${cur.mode===k}">${l}</button>`).join('')}</div>
@@ -831,6 +843,22 @@ const H={
       vbusy=false;
       if(btn.isConnected){btn.disabled=false;btn.textContent='Armar mi escena'}
       msg.textContent=(e&&e.name==='TypeError')?'No pude conectar con OpenAI. Si abriste la app dentro de Claude, ahí está bloqueado: ábrela como archivo o desde GitHub Pages.':(e&&e.message||'No se pudo armar la escena. Inténtalo otra vez.');
+    }
+  },
+  async 'gen-scene'(b){
+    if(vbusy)return;
+    if(!S.key){toast('Primero agrega tu API key en «Habla con Alex», botón «Ajustes».');return}
+    if(S.custom.length>=12){toast('Ya tienes 12 escenas propias. Quita alguna antes de crear otra.');return}
+    const topic=b.dataset.v==='any'?'any everyday situation with a funny twist':b.dataset.v;
+    vbusy=true;toast('Escribiendo tu escena… tarda unos segundos.');
+    document.querySelectorAll('[data-act=gen-scene]').forEach(x=>x.disabled=true);
+    try{
+      const sc=await buildScene('Topic: '+topic,true);
+      sc.id=Math.max(100,...S.custom.map(c=>c.id))+1;sc.custom=true;sc.gen=true;sc.yt='';sc.ia='';sc.url='';
+      S.custom.push(sc);SCENES.push(sc);save();
+      vbusy=false;location.hash='#escena-'+sc.id;
+    }catch(e){
+      vbusy=false;document.querySelectorAll('[data-act=gen-scene]').forEach(x=>x.disabled=false);toast(netMsg(e));
     }
   },
   'lib-use'(b){prefill=LIB[+b.dataset.i].use||'';location.hash='#video'},
