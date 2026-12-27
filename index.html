@@ -644,25 +644,39 @@ const synth=window.speechSynthesis||null;
 let voices=[];
 function loadVoices(){voices=synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)):[]}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+const vScore=v=>{const n=(v.name||'');let s=0;
+  if(/natural|neural|online/i.test(n))s+=6;if(/premium|enhanced|siri/i.test(n))s+=5;if(/google/i.test(n))s+=4;
+  if(/samantha|ava|allison|jenny|aria|guy|daniel|karen|moira|tessa|paulina|m[oó]nica|sabina|dalia|jorge/i.test(n))s+=3;
+  if(/espeak|compact|robot/i.test(n))s-=5;if(v.localService===false)s+=1;return s};
+const bestOf=(arr)=>arr.slice().sort((a,b)=>vScore(b)-vScore(a));
 function voiceFor(who){
   if(!voices.length)return null;
-  const us=voices.filter(v=>/en[-_]US/i.test(v.lang));const pool=us.length?us:voices;
+  const us=voices.filter(v=>/en[-_]US/i.test(v.lang));const pool=bestOf(us.length?us:voices).slice(0,2);
   let h=0;for(const c of String(who))h+=c.charCodeAt(0);return pool[h%pool.length];
 }
 /* Voz natural: OpenAI TTS, una voz por personaje, guardada en el dispositivo para no pagar dos veces la misma frase */
 const AU=new Audio();AU.preload='auto';
-const FEM=['coral','nova','shimmer','sage'],MAS=['onyx','echo','ash','verse'];
+const FEM=['marin','coral','shimmer','sage'],MAS=['cedar','onyx','echo','ash'];
+const VFALL={marin:'coral',cedar:'onyx'};
 const NG={Alex:'f',Sam:'m',Dana:'f',Marcus:'m',Priya:'f',Walt:'m',Lena:'f',Eli:'m',Jo:'f','Ms. Reed':'f',Tom:'m'};
 function sexOf(sc,name,k){const g=(sc&&sc.gender&&sc.gender[name])||NG[name];return g==='f'||g==='m'?g:(k%2===0?'f':'m')}
 function voiceId(who,sc){
-  if(who==='Alex'||!sc)return 'coral';
+  if(who==='Alex'||!sc)return 'marin';
   const sp=[...new Set(sc.lines.map(l=>l.w))];const idx=Math.max(0,sp.indexOf(who));
   const sex=sexOf(sc,who,idx);let n=0;
   for(let k=0;k<idx;k++)if(sexOf(sc,sp[k],k)===sex)n++;
   return (sex==='f'?FEM:MAS)[n%4];
 }
-const TEACH_STYLE='You are a native American English speaker recording a language course. Speak clearly and naturally at a calm, slightly slow pace with careful pronunciation and standard intonation. Say only the given words, nothing else.';
-const ES_STYLE='You are a calm, warm Mexican Spanish language instructor. Speak Mexican Spanish clearly at an unhurried pace. Say only the given text and pronounce any English words naturally in English.';
+const NAT='Sound like a real person talking, not a recording or a robot: relaxed, warm, natural rhythm, contractions, varied intonation and normal breathing. Never monotone, never over-enunciate. Say only the given words, nothing else.';
+function styleFor(e){
+  if(e==='@es')return 'You are a friendly Mexican Spanish speaker guiding a friend through an English lesson. Speak natural Mexican Spanish, warm and conversational, and pronounce any English words naturally in English. '+NAT;
+  if(e&&e.startsWith('@teach')){
+    const m=e.split(':')[1]||'';
+    const pace=m==='slow'?' Speak a little slower than normal conversation, still natural and smooth.':m==='fast'?' Speak a little faster than normal, like fluent everyday speech.':m==='soft'?' Speak softly and calmly in a low, gentle, relaxed voice, as if reading to someone about to fall asleep.':' Speak at a comfortable, natural conversational pace.';
+    return 'You are a friendly native American English speaker. '+NAT+pace;
+  }
+  return null;
+}
 const TTS_STYLE='You are an expressive actor in a comedy TV series, speaking casual American English like a real person in conversation. Warm and lively, with natural rhythm and comic timing. Never sound like a narrator, a teacher or an assistant.';
 let dbp=null,ttsDown=false,sayTok=0,playing=null;
 const urls=new Map();
@@ -670,9 +684,10 @@ function idb(){if(dbp)return dbp;dbp=new Promise(res=>{try{const r=indexedDB.ope
 async function cget(k){const db=await idb();if(!db)return null;return new Promise(res=>{try{const q=db.transaction('a').objectStore('a').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}})}
 async function cput(k,v){const db=await idb();if(!db)return;try{db.transaction('a','readwrite').objectStore('a').put(v,k)}catch(e){}}
 async function fetchTTS(text,voice,e){
-  const call=m=>fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
-    body:JSON.stringify(Object.assign({model:m,voice,input:text,response_format:'mp3'},m==='gpt-4o-mini-tts'?{instructions:e==='@teach'?TEACH_STYLE:e==='@es'?ES_STYLE:TTS_STYLE+(e?' Right now the character sounds '+e+'.':'')}:{}))});
+  const call=(m,v)=>fetch('https://api.openai.com/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.key},
+    body:JSON.stringify(Object.assign({model:m,voice:v||voice,input:text,response_format:'mp3'},m==='gpt-4o-mini-tts'?{instructions:styleFor(e)||(TTS_STYLE+(e?' Right now the character sounds '+e+'.':''))}:{}))});
   let r=await call(S.ttsModel||'gpt-4o-mini-tts');
+  if(!r.ok&&r.status===400&&VFALL[voice])r=await call(S.ttsModel||'gpt-4o-mini-tts',VFALL[voice]);
   if(!r.ok&&(r.status===400||r.status===404)&&(S.ttsModel||'gpt-4o-mini-tts')==='gpt-4o-mini-tts'){S.ttsModel='tts-1';save();r=await call('tts-1')}
   if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(x){}const er=new Error(m||'Error '+r.status);er.status=r.status;throw er}
   return r.blob();
@@ -1496,7 +1511,7 @@ S.sleepMin=S.sleepMin||30;
 const lvLes=()=>LV_ORDER.includes(S.lvLes)?S.lvLes:routeLes().lvl;
 const routeLes=()=>{const s=Math.max(0,LES.findIndex(l=>l.id===S.startAt));return LES.find((l,i)=>i>=s&&!S.ldone[l.id])||LES.find(l=>!S.ldone[l.id])||LES[LES.length-1]};
 const nextAfter=id=>{const k=LES.findIndex(l=>l.id===id);return k>=0&&k<LES.length-1?LES[k+1]:null};
-const NARR='nova',VF='coral',VM='onyx';
+const NARR='coral',VF='marin',VM='cedar';
 const lesById=id=>LES.find(l=>l.id===id)||LES[0];
 const pmsFor=en=>Math.max(2600,1500+String(en).trim().split(/\s+/).length*620);
 function chunksOf(en){const w=String(en).replace(/\s+/g,' ').trim().split(' ');if(w.length<=3)return[];const n=w.length;return[w.slice(n-Math.ceil(n/3)).join(' '),w.slice(n-Math.ceil(2*n/3)).join(' ')]}
@@ -1531,17 +1546,18 @@ function synthLang(text,lang,rate){return new Promise(res=>{
   if(!synth){res(false);return}synth.cancel();
   const u=new SpeechSynthesisUtterance(text);u.lang=lang==='es'?'es-MX':'en-US';
   const vs=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang));
-  if(vs.length)u.voice=(lang==='es'&&vs.find(v=>/mx/i.test(v.lang)))||vs[0];
+  if(vs.length)u.voice=bestOf(lang==='es'?(vs.filter(v=>/mx|us/i.test(v.lang)).length?vs.filter(v=>/mx|us/i.test(v.lang)):vs):vs.filter(v=>/en[-_]US/i.test(v.lang)).length?vs.filter(v=>/en[-_]US/i.test(v.lang)):vs)[0];
   u.rate=rate||1;u.volume=lesVol();u.onend=()=>res(true);u.onerror=()=>res(false);synth.speak(u);
 })}
 function lesVol(){if(!lesS.sleep)return 1;const left=lesS.end-Date.now();return .42*Math.max(0,Math.min(1,left/60000))}
+const lesE=(s,sleep)=>s.k==='n'?'@es':(sleep?'@teach:soft':(S.rate<0.95?'@teach:slow':S.rate>1.05?'@teach:fast':'@teach'));
 async function lesSay(st,tok){
   const nar=st.k==='n',rate=nar?1:(lesS.sleep?0.9:S.rate);
   if(neuralOn()){
     try{
-      const u=await audioURL(st.t,nar?NARR:(st.v==='M'?VM:VF),nar?'@es':'@teach');
+      const u=await audioURL(st.t,nar?NARR:(st.v==='M'?VM:VF),lesE(st,lesS.sleep));
       if(tok!==lesS.tok)return false;
-      AU.volume=lesVol();return await playURL(u,rate);
+      AU.volume=lesVol();return await playURL(u,1);
     }catch(err){
       if(tok!==lesS.tok)return false;
       if(err&&(err.status===401||err.status===403||err.status===429)){ttsDown=true;toast('La voz natural no está disponible. Uso la voz del navegador.')}
@@ -1550,7 +1566,7 @@ async function lesSay(st,tok){
   return synthLang(st.t,nar?'es':'en',rate);
 }
 async function lesWait(tok,ms){const t0=Date.now();while(Date.now()-t0<ms){if(!lesS.on||tok!==lesS.tok)return false;await sleep(120)}return true}
-function lesPre(from){if(!neuralOn())return;for(let k=from;k<from+8&&k<lesS.steps.length;k++){const s=lesS.steps[k];if(s.k==='p')continue;const nar=s.k==='n';audioURL(s.t,nar?NARR:(s.v==='M'?VM:VF),nar?'@es':'@teach').catch(()=>{})}}
+function lesPre(from){if(!neuralOn())return;for(let k=from;k<from+8&&k<lesS.steps.length;k++){const s=lesS.steps[k];if(s.k==='p')continue;const nar=s.k==='n';audioURL(s.t,nar?NARR:(s.v==='M'?VM:VF),lesE(s,lesS.sleep)).catch(()=>{})}}
 function lesMeta(){
   if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
   const L=lesById(lesS.id);
@@ -1600,10 +1616,15 @@ function lesSkip(d){
 async function lesPrep(){
   if(!neuralOn()){toast('La voz natural necesita tu API key de OpenAI en Ajustes de Hablar.');return}
   const L=lesById(lesS.id),uniq=new Map();
-  [...lesSteps(L,false),...lesSteps(L,true)].filter(s=>s.k!=='p').forEach(s=>{const nar=s.k==='n',v=nar?NARR:(s.v==='M'?VM:VF),e=nar?'@es':'@teach';uniq.set(v+'|'+e+'|'+s.t,[s.t,v,e])});
+  [[false,lesSteps(L,false)],[true,lesSteps(L,true)]].forEach(([sl,arr])=>arr.filter(s=>s.k!=='p').forEach(s=>{const nar=s.k==='n',v=nar?NARR:(s.v==='M'?VM:VF),e=lesE(s,sl);uniq.set(v+'|'+e+'|'+s.t,[s.t,v,e])}));
   const all=[...uniq.values()];lesS.prep={n:0,t:all.length,err:false};paintLes();let ix=0;
   const w=async()=>{while(ix<all.length){const [t,v,e]=all[ix++];try{await audioURL(t,v,e)}catch(err){lesS.prep.err=true}lesS.prep.n++;if(lesS.prep.n%3===0)paintLes()}};
   await Promise.all([w(),w(),w()]);const er=lesS.prep.err;lesS.prep=null;toast(er?'Faltaron algunas frases. Revisa tu conexión y vuelve a intentar.':'Lección lista para escucharla sin conexión.');paintLes();
+}
+function voiceNote(){
+  if(neuralOn())return '';
+  const why=!S.key?'Ahorita se oye la voz del navegador, que suena robótica. Para voz natural, pega tu API key de OpenAI en la pestaña Hablar.':S.neural===false?'La voz natural está apagada. Actívala en la pestaña Hablar.':'La voz natural falló y se usa la del navegador. Revisa tu clave o tu saldo de OpenAI con «Probar voz».';
+  return `<div class="card" style="border-color:var(--sub)"><b>Voz del navegador</b><small style="display:block;color:var(--muted);margin:4px 0 8px">${why}</small><div class="row" style="margin:0"><a class="btn sm" href="#hablar">Ir a Hablar</a><button class="btn sm ghost" data-act="voz-test">Probar voz</button></div></div>`;
 }
 function vLecciones(){
   const lv=lvLes(),list=LES.filter(l=>l.lvl===lv),rt=routeLes();
@@ -1612,6 +1633,7 @@ function vLecciones(){
   const tagLv=l=>{const t=LES.filter(x=>x.lvl===l),d=t.filter(x=>S.ldone[x.id]).length;return `<button class="chip" data-act="lvles" data-v="${l}" aria-pressed="${lv===l}" style="padding:6px 14px;text-align:left"><span style="display:block"><b>${l}</b> · ${nm[l]}</span><small style="display:block;font-weight:500">${d} de ${t.length} hechas</small></button>`};
   return `<h1 class="h1">Lecciones</h1>
   <div class="card" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>Tu avance total</b><span style="color:var(--muted)">${dn} de ${LES.length} lecciones · ${pc}%</span></div><div class="lpr" role="progressbar" aria-valuemin="0" aria-valuemax="${LES.length}" aria-valuenow="${dn}"><i style="width:${pc}%"></i></div><small style="color:var(--muted)">Una lección cuenta como hecha cuando la escuchas completa hasta el final. Haz una al día, en orden.</small></div>
+  ${voiceNote()}
   <p class="eyebrow">${started?'Sigue donde te quedaste':'Empieza aquí'}</p>
   <a class="card autocard" href="#leccion-${rt.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span><span><b>${started?'Continuar':'Empezar'}: ${rt.lvl} · lección ${rt.n}</b><small>${esc(rt.t)}. ${esc(rt.obj)} · ${lesMin(rt)} min</small></span></a>
   <div class="row" role="group" aria-label="Otras formas de practicar"><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto</a><a class="chip" href="#nivel">Prueba de nivel</a></div>
@@ -1642,7 +1664,8 @@ function vLeccion(){
   </div>
   ${lesS.sleep?`<p class="eyebrow">Apagar en</p><div class="row" role="group" aria-label="Temporizador">${[15,30,45,60].map(m=>`<button class="chip" data-act="les-min" data-v="${m}" aria-pressed="${S.sleepMin===m}">${m} min</button>`).join('')}</div><p class="warn">Repite en voz baja las frases en inglés con su significado, de esta lección y las siguientes de tu nivel. Al terminar el tiempo baja el volumen y se detiene. Deja el teléfono conectado y el volumen del teléfono bajo.</p>`
    :`<p class="eyebrow">Velocidad del inglés</p><div class="row" role="group" aria-label="Velocidad">${[0.8,1,1.2].map(r=>`<button class="chip" data-act="auto-rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}</div>`}
-  <div class="row"><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
+  ${voiceNote()}
+  <div class="row"><button class="btn sm ghost" data-act="voz-test">Probar voz</button><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
   ${(()=>{const nx=nextAfter(L.id);return nx&&S.ldone[L.id]&&!lesS.on?`<a class="card autocard" href="#${lesS.sleep?'dormir':'leccion'}-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg></span><span><b>Siguiente: ${esc(nx.t)}</b><small>${nx.lvl} · lección ${nx.n}</small></span></a>`:''})()}
   <h2>Frases de esta lección</h2>
   <ul>${L.ph.map((p,i)=>`<li class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0"><b>${esc(p[0])}</b><small style="display:block;color:var(--muted)">${esc(p[1])}</small></span><button class="chip" data-act="les-save" data-v="${i}"${hasCard(p[0])?' disabled':''}>${hasCard(p[0])?'Guardada':'Guardar'}</button></li>`).join('')}</ul>
@@ -1715,6 +1738,13 @@ function route(){
 
 /* ===== Acciones ===== */
 const H={
+  async 'voz-test'(){
+    const txt="Hi! I'm glad you're here. Let's practice some English together.";
+    if(!S.key){toast('No hay API key de OpenAI. Se usa la voz del navegador.');await saySynth(txt,{who:'Alex',rate:1});return}
+    if(S.neural===false){toast('La voz natural está apagada en Hablar.');return}
+    try{ttsDown=false;toast('Probando la voz natural…');const u=await audioURL(txt,VF,'@teach');haltAudio();await playURL(u,1);toast('Se usó la voz natural de OpenAI.')}
+    catch(err){toast('OpenAI respondió: '+(err&&err.message?err.message:'error')+'. Se usará la voz del navegador.');paint()}
+  },
   esctab(b){escT=b.dataset.v;paint()},
   goal(b){S.goal=+b.dataset.v;save();paint()},
   'les-save'(b){const L=lesById(lesS.id),p=L.ph[+b.dataset.v];if(p)addCard(p[0],p[1],'Lección '+L.lvl+'-'+L.n);paintLes()},
