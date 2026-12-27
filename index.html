@@ -240,6 +240,7 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
   <section id="v-escena" class="view"></section>
   <section id="v-video" class="view"></section>
   <section id="v-hablar" class="view"></section>
+  <section id="v-nivel" class="view"></section>
   <section id="v-frases" class="view"></section>
   <section id="v-progreso" class="view"></section>
 </main>
@@ -585,6 +586,10 @@ if(!S.doneAt||typeof S.doneAt!=='object')S.doneAt={};
 if(!S.part||typeof S.part!=='object')S.part={};
 if(!S.sync||typeof S.sync!=='object')S.sync={};
 if(!S.ldone||typeof S.ldone!=='object')S.ldone={};
+if(![5,10,15,20].includes(S.goal))S.goal=10;
+if(!Array.isArray(S.frozen))S.frozen=[];
+if(!(S.freezes>=0))S.freezes=0;
+if(!(S.fzE>=0))S.fzE=0;
 function markDone(sc,mode){const first=!S.done[sc.id];S.done[sc.id]=true;S.doneAt[sc.id]={d:today(),m:mode,n:((S.doneAt[sc.id]||{}).n||0)+1};save();return first}
 
 /* ---- Fechas, racha y actividad ---- */
@@ -594,9 +599,18 @@ const today=()=>ymd(new Date());
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
 const tot=d=>(d.lines||0)+(d.msgs||0)+(d.cards||0)+(d.les||0);
 const dayStat=(k=today())=>Object.assign({lines:0,msgs:0,cards:0,les:0},S.days[k]);
-const active=k=>{const d=S.days[k];return !!d&&tot(d)>0};
+const active=k=>{const d=S.days[k];return (!!d&&tot(d)>0)||S.frozen.includes(k)};
+const minsOf=d=>Math.round((d.lines||0)*0.5+(d.msgs||0)+(d.cards||0)*0.3+(d.les||0)*8);
+let froze=false;
+function tickFreeze(){
+  const y=addDays(today(),-1);
+  if(!active(y)&&S.freezes>0&&active(addDays(y,-1))){S.frozen.push(y);S.freezes--;froze=true}
+  const e=Math.floor(streak()/7);
+  if(e>S.fzE){S.freezes=Math.min(2,S.freezes+(e-S.fzE));S.fzE=e}else S.fzE=e;
+  if(S.frozen.length>60)S.frozen=S.frozen.slice(-60);
+}
 function streak(){let k=today();if(!active(k))k=addDays(k,-1);let n=0;while(active(k)){n++;k=addDays(k,-1)}return n}
-function bump(f,n=1){const k=today();const d=S.days[k]||(S.days[k]={lines:0,msgs:0,cards:0,les:0});d[f]=(d[f]||0)+n;save()}
+function bump(f,n=1){const k=today();const d=S.days[k]||(S.days[k]={lines:0,msgs:0,cards:0,les:0});d[f]=(d[f]||0)+n;tickFreeze();save()}
 const dueCards=()=>{const t=today();return S.saved.filter(c=>c.next<=t)};
 
 /* ---- Estado de la interfaz ---- */
@@ -815,6 +829,7 @@ function vHoy(){
   return `${installCard()}<p class="eyebrow">${esc(fecha)}</p>
   <h1 class="h1">${st>0?`Llevas ${st} ${st===1?'día seguido':'días seguidos'}.`:'Empieza tu racha hoy.'}</h1>
   <p class="lead">Inglés con humor: escenas para escuchar, hablar con un tutor y guardar las frases que quieres usar.</p>
+  ${(()=>{const m=minsOf(d),g=S.goal,p=Math.min(100,Math.round(m/g*100));return `<div class="card" style="display:grid;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Meta de hoy: ${Math.min(m,g)} de ${g} min</b><span style="color:var(--muted);font-size:.85rem">${m>=g?'Meta cumplida':'Faltan '+(g-m)+' min'} · ${S.freezes} ${S.freezes===1?'congelador':'congeladores'} de racha</span></div><div class="lpr" role="progressbar" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${Math.min(m,g)}"><i style="width:${p}%"></i></div><div class="row" role="group" aria-label="Meta diaria">${[5,10,15,20].map(x=>`<button class="chip" data-act="goal" data-v="${x}" aria-pressed="${S.goal===x}">${x} min</button>`).join('')}</div><small style="color:var(--muted)">Ganas un congelador cada 7 días de racha (máximo 2). Se usa solo si un día falla.</small></div>`})()}
   <p class="eyebrow">Tu nivel</p>
   <div class="row" role="group" aria-label="Nivel">${['A2','B1','B2'].map(l=>`<button class="chip" data-act="lvl" data-v="${l}" aria-pressed="${S.level===l}">${l}</button>`).join('')}</div>
   <h2>Reto de hoy · ${n} de 3</h2><p class="lead sm" style="margin-top:-4px">${n===3?'Reto completo. Vuelve mañana por uno nuevo.':'Cambia cada día.'}</p>
@@ -1291,6 +1306,8 @@ function vProgreso(){
     <div class="card stat"><b>${avg}</b><span>coincidencia al repetir</span></div>
     <div class="card stat"><b>${sum('cards')}</b><span>repasos de frases</span></div>
   </div>
+  <h2>Esta semana</h2>
+  <div class="card"><b>${wk.reduce((a,w)=>a+minsOf(S.days[w.key]||{}),0)} min de práctica</b><small style="display:block;color:var(--muted)">${wk.filter(w=>w.t>0).length} de 7 días activos · ${wk.reduce((a,w)=>a+((S.days[w.key]||{}).les||0),0)} lecciones guiadas · meta diaria ${S.goal} min</small></div>
   <h2>Últimos 7 días</h2>
   <div class="card"><div class="bars" role="img" aria-label="Actividad de los últimos 7 días">${wk.map(w=>`<div class="bc${w.now?' today':''}"><div class="bar${w.t?' on':''}" style="height:${Math.max(3,Math.round(w.t/mx*100))}%"></div><span>${w.l}</span></div>`).join('')}</div></div>
   <h2>Escenas completadas</h2>
@@ -1458,7 +1475,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&gready()&&
 const lesS={id:'',steps:[],i:0,on:false,tok:0,sleep:false,wait:0,end:0,cur:null,prep:null};
 S.sleepMin=S.sleepMin||30;
 const lvLes=()=>LV_ORDER.includes(S.lvLes)?S.lvLes:routeLes().lvl;
-const routeLes=()=>LES.find(l=>!S.ldone[l.id])||LES[LES.length-1];
+const routeLes=()=>{const s=Math.max(0,LES.findIndex(l=>l.id===S.startAt));return LES.find((l,i)=>i>=s&&!S.ldone[l.id])||LES.find(l=>!S.ldone[l.id])||LES[LES.length-1]};
 const nextAfter=id=>{const k=LES.findIndex(l=>l.id===id);return k>=0&&k<LES.length-1?LES[k+1]:null};
 const NARR='nova',VF='coral',VM='onyx';
 const lesById=id=>LES.find(l=>l.id===id)||LES[0];
@@ -1575,6 +1592,7 @@ function vLecciones(){
   return `<p class="eyebrow">Audio guiado · ${tot} de ${LES.length} lecciones</p><h1 class="h1">Lecciones guiadas.</h1>
   <p class="lead">Escuchas, el instructor te pide la frase en español, tú la dices en voz alta y escuchas la respuesta. Cada lección tiene un objetivo y repasa lo anterior. Sigue la ruta en orden, de A1 a B2.</p>
   <a class="card autocard" href="#leccion-${rt.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span><span><b>Tu siguiente lección · ${rt.lvl} · ${rt.n}</b><small>${esc(rt.t)}: ${esc(rt.obj)}</small></span></a>
+  <a class="card autocard" href="#nivel"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b>¿Por dónde empiezo?</b><small>Prueba de nivel de 12 preguntas, 2 minutos</small></span></a>
   <div class="row" role="group" aria-label="Nivel">${LV_ORDER.map(l=>{const t=LES.filter(x=>x.lvl===l);return `<button class="chip" data-act="lvles" data-v="${l}" aria-pressed="${lv===l}">${l} · ${t.filter(x=>S.ldone[x.id]).length}/${t.length}</button>`}).join('')}</div>
   <a class="card autocard" href="#dormir-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span><span><b>Modo dormido</b><small>Voz baja y con temporizador. Repasa la lección ${nx.n} mientras duermes.</small></span></a>
   <h2>Nivel ${lv} · ${list.filter(l=>S.ldone[l.id]).length} de ${list.length}</h2>
@@ -1604,12 +1622,44 @@ function vLeccion(){
    :`<p class="eyebrow">Velocidad del inglés</p><div class="row" role="group" aria-label="Velocidad">${[0.8,1,1.2].map(r=>`<button class="chip" data-act="auto-rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}</div>`}
   <div class="row"><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
   ${(()=>{const nx=nextAfter(L.id);return nx&&S.ldone[L.id]&&!lesS.on?`<a class="card autocard" href="#${lesS.sleep?'dormir':'leccion'}-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg></span><span><b>Siguiente: ${esc(nx.t)}</b><small>${nx.lvl} · lección ${nx.n}</small></span></a>`:''})()}
+  <h2>Frases de esta lección</h2>
+  <ul>${L.ph.map((p,i)=>`<li class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0"><b>${esc(p[0])}</b><small style="display:block;color:var(--muted)">${esc(p[1])}</small></span><button class="chip" data-act="les-save" data-v="${i}"${hasCard(p[0])?' disabled':''}>${hasCard(p[0])?'Guardada':'Guardar'}</button></li>`).join('')}</ul>
+  <div class="row"><button class="btn sm ghost" data-act="les-saveall">Guardar las 5 frases</button></div>
   ${S.ldone[L.id]?`<p class="tip">Ya hiciste esta lección ${S.ldone[L.id].n>1?S.ldone[L.id].n+' veces':'1 vez'}. Repetirla ayuda.</p>`:''}
   <p class="warn">Al empezar, la voz natural se prepara frase por frase y puede tardar unos segundos. Prepara el audio antes de manejar o dormir. Por seguridad, no uses el teléfono mientras manejas.</p></div>`;
 }
 
+/* ===== Prueba de nivel ===== */
+const PLC=[
+['A1','I ___ from Mexico.',['am','is','are'],0],['A1','Do you ___ coffee?',['want','wants','wanting'],0],['A1','What time ___ it?',['is','are','do'],0],
+['A2','Yesterday I ___ to the gym.',['go','went','going'],1],['A2','This phone is ___ than that one.',['cheaper','more cheap','cheapest'],0],['A2','She ___ long hair.',['have','has','is'],1],
+['B1',"I've lived here ___ ten years.",['since','for','during'],1],['B1','If it rains, we ___ stay home.',['would','will','are'],1],['B1','You ___ rest. You look tired.',['should','must to','can to'],0],
+['B2','I wish I ___ more time.',['have','had','would have'],1],['B2','She said she ___ running late.',['is','was','has'],1],['B2','We need to ___ this issue before Friday.',['look into','look in at','watch at'],0]
+];
+const plc={i:0,a:[]};
+function plcAns(k){plc.a[plc.i]=k;plc.i++;paint()}
+function plcResult(){
+  const sc={};PLC.forEach((q,i)=>{sc[q[0]]=(sc[q[0]]||0)+(plc.a[i]===q[3]?1:0)});
+  let start='B2';for(const l of ['A1','A2','B1','B2']){if((sc[l]||0)<2){start=l;break}}
+  return {sc,start};
+}
+function vNivel(){
+  if(plc.i>=PLC.length){
+    const r=plcResult(),first=LES.find(l=>l.lvl===r.start)||LES[0];
+    const nm={A1:'Empiezas desde cero con lo esencial.',A2:'Ya tienes lo básico. Afianza A2.',B1:'Tienes buena base. Trabaja B1.',B2:'Nivel alto. Pule con B2.'}[r.start];
+    return `<p class="eyebrow">Resultado</p><h1 class="h1">Empieza en ${r.start}.</h1><p class="lead">${nm}</p>
+    <div class="card">${['A1','A2','B1','B2'].map(l=>`<div style="display:flex;justify-content:space-between"><span>${l}</span><b>${r.sc[l]||0} de 3</b></div>`).join('')}</div>
+    <div class="row"><button class="btn" data-act="plc-apply" data-v="${first.id}">Empezar en ${first.lvl} · lección ${first.n}</button><button class="btn ghost" data-act="plc-restart">Repetir la prueba</button></div>
+    <p class="tip">Es una guía rápida de 12 preguntas. Puedes cambiar de nivel cuando quieras desde Lecciones.</p>`;
+  }
+  const q=PLC[plc.i];
+  return `<p class="eyebrow">Prueba de nivel · ${plc.i+1} de ${PLC.length}</p><h1 class="h1">${esc(q[1])}</h1>
+  <div class="lpr" aria-hidden="true"><i style="width:${Math.round(plc.i/PLC.length*100)}%"></i></div>
+  <ul>${q[2].map((o,k)=>`<li><button class="card" style="width:100%;text-align:left;font-size:1.05rem;font-weight:700;cursor:pointer" data-act="plc-ans" data-v="${k}">${esc(o)}</button></li>`).join('')}</ul>
+  <p class="tip">Elige la opción correcta. Si no estás seguro, elige la que mejor te suene.</p>`;
+}
 /* ===== Enrutador ===== */
-const VIEWS={lecciones:vLecciones,leccion:vLeccion,auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,progreso:vProgreso};
+const VIEWS={nivel:vNivel,lecciones:vLecciones,leccion:vLeccion,auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,progreso:vProgreso};
 function paint(){
   const el=$('#v-'+view);
   try{
@@ -1633,15 +1683,22 @@ function route(){
   stopAudio();resetArm=false;delArm=0;rev.on=false;
   if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1}}
   if(lm){const L=lesById(lm[2]);lesS.id=L.id;lesS.sleep=lm[1]==='dormir';lesS.steps=lesSteps(L,lesS.sleep);lesS.i=0;lesS.cur=null;lesS.wait=0;lesS.prep=null}
+  if(v==='nivel'){plc.i=0;plc.a=[]}
   view=v;
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
-  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&(v==='auto'||v==='lecciones'||v==='leccion'))||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&(v==='auto'||v==='lecciones'||v==='leccion'||v==='nivel'))||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   paint();window.scrollTo(0,0);
   if(view==='video'&&pendingSearch){const q=pendingSearch;pendingSearch='';ytSearch(q)}
 }
 
 /* ===== Acciones ===== */
 const H={
+  goal(b){S.goal=+b.dataset.v;save();paint()},
+  'les-save'(b){const L=lesById(lesS.id),p=L.ph[+b.dataset.v];if(p)addCard(p[0],p[1],'Lección '+L.lvl+'-'+L.n);paintLes()},
+  'les-saveall'(){const L=lesById(lesS.id);let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today()});n++}});save();toast(n?n+' frases guardadas.':'Ya tenías todas guardadas.');paintLes()},
+  'plc-ans'(b){plcAns(+b.dataset.v)},
+  'plc-restart'(){plc.i=0;plc.a=[];paint()},
+  'plc-apply'(b){const id=b.dataset.v;S.startAt=id;S.lvLes=id.split('-')[0];save();location.hash='#lecciones'},
   lvles(b){S.lvLes=b.dataset.v;save();paint()},
   'les-toggle'(){lesS.on?lesStop():lesStart()},
   'les-prev'(){lesSkip(-1)},
@@ -1810,7 +1867,7 @@ const H={
   },
   reset(){
     if(!resetArm){resetArm=true;paint();return}
-    S.saved=[];S.days={};S.scores=[];S.done={};S.doneAt={};S.ldone={};if(S.sync&&S.sync.on)S.sync.force=true;save();resetArm=false;toast('Progreso borrado.');paint();
+    S.saved=[];S.days={};S.scores=[];S.done={};S.doneAt={};S.ldone={};S.frozen=[];S.freezes=0;S.fzE=0;S.startAt='';if(S.sync&&S.sync.on)S.sync.force=true;save();resetArm=false;toast('Progreso borrado.');paint();
   }
 };
 function syncFromStore(){
@@ -1839,12 +1896,15 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=H[b.dataset.act];if(f)f(b)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ci'){e.preventDefault();H.send()}if(e.key==='Enter'&&e.target.id==='ytq'){e.preventDefault();H['yt-search']()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!auto.on&&!lesS.on){stopAudio()}});
+tickFreeze();save();
+if(froze)setTimeout(()=>toast('Usé un congelador para proteger tu racha de ayer.'),600);
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='hoy')paint()});
 window.addEventListener('appinstalled',()=>{installEv=null;S.noInstall=true;save();if(view==='hoy')paint();toast('App instalada.')});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 msInit();route();
 })();
+
 </script>
 </body>
 </html>
