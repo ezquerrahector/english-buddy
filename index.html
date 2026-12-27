@@ -335,6 +335,162 @@ const SCEN=[
 {id:"work",t:"Reunión de trabajo",p:"Role-play: you are a colleague in a team meeting and the learner gives a short update. Open by inviting them to start."}
 ];
 
+/* ===== Currículo ampliado (original): lecciones nuevas + objetivos. Se une a LES_RAW en el build. ===== */
+const LES_NEW=[
+// ---------------- A1 (sobrevivir con lo básico)
+['A1',1,'Hola y adiós',[["Hello.","Hola."],["Good morning.","Buenos días."],["Good night.","Buenas noches."],["Goodbye.","Adiós."],["See you tomorrow.","Nos vemos mañana."]],
+ [["F","Good morning.","Buenos días."],["M","Hello. Good morning.","Hola. Buenos días."],["F","See you tomorrow.","Nos vemos mañana."],["M","Goodbye.","Adiós."]],
+ 'Saludar y despedirte según la hora del día.','Saludos fijos · sonido de "th" y "good"'],
+['A1',2,'Yo soy, tú eres',[["I am Hector.","Yo soy Héctor."],["You are Anna.","Tú eres Anna."],["Are you Anna?","¿Eres Anna?"],["Yes, I am.","Sí, lo soy."],["No, I'm not.","No, no lo soy."]],
+ [["M","I am Hector. Are you Anna?","Yo soy Héctor. ¿Eres Anna?"],["F","Yes, I am.","Sí, lo soy."],["M","Are you Maria?","¿Eres María?"],["F","No, I'm not.","No, no lo soy."]],
+ 'Decir quién eres y preguntar quién es alguien.','Verbo to be: I am / you are / are you?'],
+['A1',3,'Por favor y gracias',[["Please.","Por favor."],["Thank you.","Gracias."],["You're welcome.","De nada."],["Excuse me.","Disculpe."],["I'm sorry.","Lo siento."]],
+ [["F","Excuse me. Please, one coffee.","Disculpe. Un café, por favor."],["M","Here you go.","Aquí tiene."],["F","Thank you.","Gracias."],["M","You're welcome.","De nada."]],
+ 'Ser cortés en cualquier situación, incluso con pocas palabras.','Cortesía básica · entonación al pedir'],
+['A1',4,'Entiendo, no entiendo',[["I understand.","Entiendo."],["I don't understand.","No entiendo."],["Can you repeat that?","¿Puedes repetirlo?"],["Speak slowly, please.","Hable despacio, por favor."],["What does this mean?","¿Qué significa esto?"]],
+ [["F","I don't understand. Can you repeat that?","No entiendo. ¿Puedes repetirlo?"],["M","Of course.","Claro."],["F","Speak slowly, please.","Hable despacio, por favor."],["M","Okay. I understand now.","Bien. Ahora entiendo."]],
+ 'Salvarte cuando no entiendes: pedir que repitan y que hablen lento.','Frases de supervivencia · can you…?'],
+['A1',5,'Quiero…',[["I want water.","Quiero agua."],["I want a coffee.","Quiero un café."],["Do you want tea?","¿Quieres té?"],["I don't want sugar.","No quiero azúcar."],["I want to eat.","Quiero comer."]],
+ [["M","Do you want tea?","¿Quieres té?"],["F","No, thank you. I want water.","No, gracias. Quiero agua."],["M","Do you want sugar?","¿Quieres azúcar?"],["F","I don't want sugar.","No quiero azúcar."]],
+ 'Pedir lo que quieres y rechazar lo que no.','I want / do you want / I don\'t want'],
+['A1',6,'Números y precios',[["One, two, three.","Uno, dos, tres."],["Four, five, six.","Cuatro, cinco, seis."],["Seven, eight, nine, ten.","Siete, ocho, nueve, diez."],["How much is it?","¿Cuánto cuesta?"],["It's five dollars.","Cuesta cinco dólares."]],
+ [["F","How much is it?","¿Cuánto cuesta?"],["M","It's five dollars.","Cuesta cinco dólares."],["F","And the coffee?","¿Y el café?"],["M","It's three dollars.","Cuesta tres dólares."]],
+ 'Entender y decir los números del 1 al 10 y preguntar un precio.','Números 1–10 · how much'],
+['A1',7,'¿Dónde está?',[["Where is the bathroom?","¿Dónde está el baño?"],["It's here.","Está aquí."],["It's there.","Está allá."],["It's near.","Está cerca."],["It's far.","Está lejos."]],
+ [["F","Excuse me. Where is the bathroom?","Disculpe. ¿Dónde está el baño?"],["M","It's there.","Está allá."],["F","Is it far?","¿Está lejos?"],["M","No, it's near.","No, está cerca."]],
+ 'Preguntar dónde está un lugar y entender si está cerca o lejos.','Where is…? · here / there · near / far'],
+['A1',8,'Tengo, no tengo',[["I have a car.","Tengo un coche."],["Do you have a pen?","¿Tienes una pluma?"],["Yes, I have one.","Sí, tengo una."],["I don't have time.","No tengo tiempo."],["I have two phones.","Tengo dos teléfonos."]],
+ [["M","Do you have a pen?","¿Tienes una pluma?"],["F","Yes, I have one.","Sí, tengo una."],["M","Do you have two?","¿Tienes dos?"],["F","No, I don't have two.","No, no tengo dos."]],
+ 'Decir y preguntar qué tienes o qué te falta.','I have / do you have / I don\'t have'],
+['A1',9,'Mi familia',[["This is my wife.","Ella es mi esposa."],["This is my daughter.","Ella es mi hija."],["She is happy.","Ella está feliz."],["He is my friend.","Él es mi amigo."],["I have a big family.","Tengo una familia grande."]],
+ [["F","Who is this?","¿Quién es?"],["M","This is my daughter.","Ella es mi hija."],["F","She is very happy.","Ella está muy feliz."],["M","Yes. I have a big family.","Sí. Tengo una familia grande."]],
+ 'Presentar a tu familia y amigos con frases cortas.','This is / he is / she is'],
+['A1',10,'Comida y bebida',[["I'm hungry.","Tengo hambre."],["I'm thirsty.","Tengo sed."],["I like chicken.","Me gusta el pollo."],["I drink water.","Bebo agua."],["The food is good.","La comida está buena."]],
+ [["F","Are you hungry?","¿Tienes hambre?"],["M","Yes, I'm hungry and thirsty.","Sí, tengo hambre y sed."],["F","I like chicken. Do you like chicken?","Me gusta el pollo. ¿Te gusta el pollo?"],["M","Yes. The food is good.","Sí. La comida está buena."]],
+ 'Decir que tienes hambre o sed y hablar de lo que comes.','Adjetivos de estado · like + sustantivo'],
+['A1',11,'¿Qué hora es?',[["What time is it?","¿Qué hora es?"],["It's three o'clock.","Son las tres en punto."],["It's half past four.","Son las cuatro y media."],["At eight o'clock.","A las ocho."],["It's late.","Es tarde."]],
+ [["M","What time is it?","¿Qué hora es?"],["F","It's half past four.","Son las cuatro y media."],["M","The meeting is at eight o'clock.","La reunión es a las ocho."],["F","Okay. It's not late.","Bien. No es tarde."]],
+ 'Preguntar y decir la hora y a qué hora ocurre algo.','What time… · at + hora'],
+['A1',12,'Días y planes',[["Today is Monday.","Hoy es lunes."],["Tomorrow is Tuesday.","Mañana es martes."],["I work on Friday.","Trabajo el viernes."],["I'm free on Saturday.","Estoy libre el sábado."],["What day is it?","¿Qué día es?"]],
+ [["F","What day is it today?","¿Qué día es hoy?"],["M","Today is Monday.","Hoy es lunes."],["F","Are you free on Saturday?","¿Estás libre el sábado?"],["M","Yes. I work on Friday.","Sí. Trabajo el viernes."]],
+ 'Usar los días de la semana para hacer planes sencillos.','Días · on + día · today / tomorrow'],
+['A1',13,'Voy a…',[["I'm going to work.","Voy al trabajo."],["Where are you going?","¿A dónde vas?"],["I'm going home.","Voy a casa."],["We are going to eat.","Vamos a comer."],["Let's go!","¡Vamos!"]],
+ [["F","Where are you going?","¿A dónde vas?"],["M","I'm going home. And you?","Voy a casa. ¿Y tú?"],["F","I'm going to work.","Voy al trabajo."],["M","See you tomorrow.","Nos vemos mañana."]],
+ 'Decir a dónde vas y proponer ir juntos.','I\'m going to · let\'s'],
+['A1',14,'Me gusta, no me gusta',[["I like music.","Me gusta la música."],["Do you like coffee?","¿Te gusta el café?"],["I don't like cold food.","No me gusta la comida fría."],["I love this song.","Me encanta esta canción."],["Me too.","Yo también."]],
+ [["M","Do you like music?","¿Te gusta la música?"],["F","I love music. Do you like coffee?","Me encanta la música. ¿Te gusta el café?"],["M","Yes, I like coffee.","Sí, me gusta el café."],["F","Me too.","Yo también."]],
+ 'Expresar gustos y coincidir con otra persona.','like / love / don\'t like · me too'],
+['A1',15,'Mi día',[["I wake up at six.","Me despierto a las seis."],["I eat breakfast.","Desayuno."],["I work from nine to five.","Trabajo de nueve a cinco."],["I go home at six.","Voy a casa a las seis."],["I sleep at ten.","Duermo a las diez."]],
+ [["F","What time do you wake up?","¿A qué hora te despiertas?"],["M","I wake up at six.","Me despierto a las seis."],["F","And you work?","¿Y trabajas?"],["M","From nine to five. I go home at six.","De nueve a cinco. Voy a casa a las seis."]],
+ 'Describir tu rutina diaria con horas.','Presente simple · I + verbo'],
+['A1',16,'Repaso A1: conocerse',[["Hello. My name is Hector.","Hola. Me llamo Héctor."],["I'm from Mexico.","Soy de México."],["I work in a bank.","Trabajo en un banco."],["I have a wife and a daughter.","Tengo esposa y una hija."],["Nice to meet you.","Mucho gusto."]],
+ [["F","Hello. Where are you from?","Hola. ¿De dónde eres?"],["M","I'm from Mexico. I work in a bank.","Soy de México. Trabajo en un banco."],["F","Do you have a family?","¿Tienes familia?"],["M","Yes. I have a wife and a daughter.","Sí. Tengo esposa y una hija."]],
+ 'Mantener una mini conversación completa de presentación (capstone A1).','Integración de todo el nivel A1'],
+// ---------------- A2 nuevas (9–16)
+['A2',9,'Comprar ropa',[["Can I try this on?","¿Puedo probármelo?"],["Do you have a larger size?","¿Tiene una talla más grande?"],["It's too small.","Me queda chico."],["I'll take it.","Me lo llevo."],["Can I pay by card?","¿Puedo pagar con tarjeta?"]],
+ [["F","Can I try this on?","¿Puedo probármelo?"],["M","Of course. The fitting room is there.","Claro. El probador está allá."],["F","It's too small. Do you have a larger size?","Me queda chico. ¿Tiene una talla más grande?"],["M","Yes. Here you go.","Sí. Aquí tiene."]],
+ 'Probarte ropa, pedir otra talla y pagar.','can I… · too + adjetivo'],
+['A2',10,'Transporte',[["Where is the bus stop?","¿Dónde está la parada del autobús?"],["How long does it take?","¿Cuánto tarda?"],["One ticket, please.","Un boleto, por favor."],["Does this train go downtown?","¿Este tren va al centro?"],["I'm lost.","Estoy perdido."]],
+ [["F","One ticket to downtown, please.","Un boleto al centro, por favor."],["M","Here you go.","Aquí tiene."],["F","How long does it take?","¿Cuánto tarda?"],["M","About twenty minutes.","Unos veinte minutos."]],
+ 'Moverte en transporte público y preguntar tiempos.','how long · does this… go'],
+['A2',11,'Al teléfono',[["Hello, this is Hector.","Hola, habla Héctor."],["Can I speak to Anna?","¿Puedo hablar con Anna?"],["Hold on, please.","Un momento, por favor."],["I'll call you back.","Te devuelvo la llamada."],["Can I leave a message?","¿Puedo dejar un recado?"]],
+ [["M","Hello, this is Hector. Can I speak to Anna?","Hola, habla Héctor. ¿Puedo hablar con Anna?"],["F","Hold on, please.","Un momento, por favor."],["M","Thank you.","Gracias."],["F","She's busy. Can I take a message?","Está ocupada. ¿Puedo tomar un recado?"]],
+ 'Hacer y contestar una llamada básica.','this is · can I speak to'],
+['A2',12,'El clima',[["What's the weather like?","¿Cómo está el clima?"],["It's sunny today.","Hoy hace sol."],["It's going to rain.","Va a llover."],["It's very cold.","Hace mucho frío."],["Bring an umbrella.","Lleva un paraguas."]],
+ [["F","What's the weather like?","¿Cómo está el clima?"],["M","It's cold, and it's going to rain.","Hace frío y va a llover."],["F","Then I'll bring an umbrella.","Entonces llevaré un paraguas."],["M","Good idea.","Buena idea."]],
+ 'Hablar del clima, que es el tema típico de plática ligera.','it\'s + clima · going to'],
+['A2',13,'Lo que hice ayer',[["Yesterday I worked a lot.","Ayer trabajé mucho."],["I watched a movie.","Vi una película."],["Where did you go?","¿A dónde fuiste?"],["I went to the gym.","Fui al gimnasio."],["It was great.","Estuvo genial."]],
+ [["M","What did you do yesterday?","¿Qué hiciste ayer?"],["F","I went to the gym. And you?","Fui al gimnasio. ¿Y tú?"],["M","I worked a lot, and I watched a movie.","Trabajé mucho y vi una película."],["F","It sounds great.","Suena genial."]],
+ 'Contar con sencillez lo que hiciste ayer (pasado simple).','Pasado simple: regulares y went / was'],
+['A2',14,'Planes y futuro',[["I'm going to travel next month.","Voy a viajar el próximo mes."],["Will you come with me?","¿Vendrás conmigo?"],["I think I'll stay home.","Creo que me quedaré en casa."],["We're meeting at seven.","Nos vemos a las siete."],["Maybe next time.","Quizá la próxima vez."]],
+ [["F","I'm going to travel next month.","Voy a viajar el próximo mes."],["M","Great! Where?","¡Genial! ¿A dónde?"],["F","To Canada. Will you come with me?","A Canadá. ¿Vendrás conmigo?"],["M","Maybe next time.","Quizá la próxima vez."]],
+ 'Hablar de planes y decisiones con going to y will.','going to vs will · present continuous futuro'],
+['A2',15,'Comparar cosas',[["This one is cheaper.","Este es más barato."],["It's better than that one.","Es mejor que ese."],["It's the best option.","Es la mejor opción."],["This is as good as that.","Este es tan bueno como aquel."],["Which is faster?","¿Cuál es más rápido?"]],
+ [["F","Which phone is better?","¿Qué teléfono es mejor?"],["M","This one is faster, but that one is cheaper.","Este es más rápido, pero aquel es más barato."],["F","Which one do you recommend?","¿Cuál recomiendas?"],["M","I think this is the best option.","Creo que es la mejor opción."]],
+ 'Comparar productos y recomendar uno.','comparativos y superlativos'],
+['A2',16,'Describir personas y lugares',[["He is tall and kind.","Él es alto y amable."],["She has long hair.","Ella tiene el cabello largo."],["My city is small but beautiful.","Mi ciudad es pequeña pero bonita."],["It's quiet and safe.","Es tranquila y segura."],["What does she look like?","¿Cómo es ella físicamente?"]],
+ [["M","What does your sister look like?","¿Cómo es tu hermana?"],["F","She is tall and she has long hair.","Es alta y tiene el cabello largo."],["M","And where does she live?","¿Y dónde vive?"],["F","In a small city. It's quiet and safe.","En una ciudad pequeña. Es tranquila y segura."]],
+ 'Describir cómo es una persona o un lugar.','adjetivos · have / has · look like'],
+// ---------------- B1 nuevas (9–16)
+['B1',9,'En el aeropuerto',[["I'd like to check in.","Quisiera hacer el check-in."],["Do I have to check this bag?","¿Debo documentar esta maleta?"],["Which gate is it?","¿Cuál es la puerta?"],["The flight is delayed.","El vuelo está retrasado."],["Where can I get my luggage?","¿Dónde recojo mi equipaje?"]],
+ [["F","I'd like to check in, please.","Quisiera hacer el check-in, por favor."],["M","Passport, please. Do you have any bags?","Pasaporte, por favor. ¿Lleva maletas?"],["F","Just this one. Which gate is it?","Solo esta. ¿Cuál es la puerta?"],["M","Gate twelve. The flight is delayed by one hour.","La puerta doce. El vuelo está retrasado una hora."]],
+ 'Resolver trámites de viaje en un aeropuerto.','vocabulario de viaje · have to'],
+['B1',10,'Banco y servicios',[["I'd like to open an account.","Quisiera abrir una cuenta."],["There's a charge I don't recognize.","Hay un cargo que no reconozco."],["Can you block my card?","¿Puede bloquear mi tarjeta?"],["How long will the transfer take?","¿Cuánto tardará la transferencia?"],["Could you send me a confirmation?","¿Podría enviarme una confirmación?"]],
+ [["F","There's a charge I don't recognize.","Hay un cargo que no reconozco."],["M","I can block your card right now.","Puedo bloquear su tarjeta ahora mismo."],["F","How long will the new card take?","¿Cuánto tardará la tarjeta nueva?"],["M","About five days. I'll send you a confirmation.","Unos cinco días. Le enviaré una confirmación."]],
+ 'Manejar trámites bancarios básicos en inglés (tu terreno profesional).','vocabulario bancario · could / will'],
+['B1',11,'Dar consejos',[["You should rest.","Deberías descansar."],["You shouldn't worry so much.","No deberías preocuparte tanto."],["Why don't you try again?","¿Por qué no lo intentas otra vez?"],["If I were you, I'd ask for help.","Yo en tu lugar pediría ayuda."],["It's worth a try.","Vale la pena intentarlo."]],
+ [["F","I'm so stressed about this project.","Estoy muy estresada por este proyecto."],["M","You shouldn't worry so much. Why don't you ask for help?","No deberías preocuparte tanto. ¿Por qué no pides ayuda?"],["F","You're right.","Tienes razón."],["M","If I were you, I'd talk to the team today.","Yo en tu lugar hablaría hoy con el equipo."]],
+ 'Aconsejar con suavidad y sin sonar mandón.','should / shouldn\'t · if I were you'],
+['B1',12,'Si pasa esto, entonces…',[["If it rains, we'll stay home.","Si llueve, nos quedaremos en casa."],["If you need me, call me.","Si me necesitas, llámame."],["Unless you hurry, you'll be late.","A menos que te apures, llegarás tarde."],["What will you do if it's closed?","¿Qué harás si está cerrado?"],["As soon as I know, I'll tell you.","En cuanto lo sepa, te aviso."]],
+ [["M","What will you do if the bank is closed?","¿Qué harás si el banco está cerrado?"],["F","If it's closed, I'll go tomorrow.","Si está cerrado, iré mañana."],["M","Unless you hurry, you'll miss it.","A menos que te apures, lo perderás."],["F","As soon as I finish, I'll go.","En cuanto termine, iré."]],
+ 'Hablar de posibilidades reales y consecuencias.','primer condicional · unless · as soon as'],
+['B1',13,'Experiencias de vida',[["Have you ever been to New York?","¿Alguna vez has estado en Nueva York?"],["I've never tried sushi.","Nunca he probado el sushi."],["I've lived here for ten years.","He vivido aquí diez años."],["She has just arrived.","Ella acaba de llegar."],["I haven't finished yet.","Todavía no he terminado."]],
+ [["F","Have you ever been to New York?","¿Alguna vez has estado en Nueva York?"],["M","No, I've never been there. Have you?","No, nunca he estado. ¿Tú?"],["F","Yes. I've been there twice.","Sí. He estado dos veces."],["M","I haven't traveled much yet.","Todavía no he viajado mucho."]],
+ 'Hablar de experiencias y de lo que ya hiciste o aún no.','present perfect · ever / never / just / yet'],
+['B1',14,'Pedir y ofrecer favores',[["Could you do me a favor?","¿Me haría un favor?"],["Would you mind helping me?","¿Le importaría ayudarme?"],["Sure, no problem.","Claro, sin problema."],["I'd be happy to help.","Con gusto te ayudo."],["I'm afraid I can't.","Me temo que no puedo."]],
+ [["F","Could you do me a favor?","¿Podrías hacerme un favor?"],["M","Sure. What do you need?","Claro. ¿Qué necesitas?"],["F","Would you mind sending this report today?","¿Te importaría enviar este reporte hoy?"],["M","I'm afraid I can't, but I'd be happy to help tomorrow.","Me temo que no puedo, pero con gusto te ayudo mañana."]],
+ 'Pedir, aceptar y rechazar con cortesía.','could / would you mind · I\'m afraid'],
+['B1',15,'Contar una historia',[["First, I woke up late.","Primero, me desperté tarde."],["Then I missed the bus.","Luego perdí el autobús."],["While I was waiting, it started to rain.","Mientras esperaba, empezó a llover."],["In the end, I took a taxi.","Al final, tomé un taxi."],["It was a crazy morning.","Fue una mañana loca."]],
+ [["F","How was your morning?","¿Cómo estuvo tu mañana?"],["M","Crazy. First, I woke up late. Then I missed the bus.","Loca. Primero me desperté tarde. Luego perdí el autobús."],["F","What did you do?","¿Qué hiciste?"],["M","While I was waiting, it started to rain. In the end, I took a taxi.","Mientras esperaba, empezó a llover. Al final tomé un taxi."]],
+ 'Narrar una anécdota con orden y conectores.','conectores · past continuous + past simple'],
+['B1',16,'Hablar de mi trabajo',[["I work in digital banking.","Trabajo en banca digital."],["I'm in charge of mobile projects.","Estoy a cargo de proyectos móviles."],["My team has ten people.","Mi equipo tiene diez personas."],["I've been working here for five years.","Llevo cinco años trabajando aquí."],["What do you do for a living?","¿A qué te dedicas?"]],
+ [["F","What do you do for a living?","¿A qué te dedicas?"],["M","I work in digital banking. I'm in charge of mobile projects.","Trabajo en banca digital. Estoy a cargo de proyectos móviles."],["F","How long have you been working there?","¿Cuánto llevas trabajando ahí?"],["M","I've been working here for five years. My team has ten people.","Llevo cinco años aquí. Mi equipo tiene diez personas."]],
+ 'Presentar tu puesto y tu experiencia con seguridad.','for / since · present perfect continuous'],
+// ---------------- B2 nuevas (9–16)
+['B2',9,'Presentar resultados',[["Let me walk you through the numbers.","Déjame guiarte por las cifras."],["As you can see, sales grew twelve percent.","Como ven, las ventas crecieron doce por ciento."],["This is mainly due to the new app.","Esto se debe principalmente a la nueva app."],["The key takeaway is simple.","La conclusión clave es sencilla."],["I'd be happy to take questions.","Con gusto respondo preguntas."]],
+ [["F","Let me walk you through the numbers.","Déjenme guiarlos por las cifras."],["F","As you can see, usage grew twelve percent.","Como ven, el uso creció doce por ciento."],["M","What drove that growth?","¿Qué impulsó ese crecimiento?"],["F","Mainly the new app. I'd be happy to take more questions.","Principalmente la nueva app. Con gusto respondo más preguntas."]],
+ 'Presentar datos ante un equipo con estructura clara.','lenguaje de presentación · due to / drove'],
+['B2',10,'Contar lo que dijeron',[["She said she was running late.","Dijo que iba tarde."],["He told me the deal had fallen through.","Me dijo que el trato se había caído."],["They asked if we could extend the deadline.","Preguntaron si podíamos extender la fecha límite."],["I was told to wait.","Me dijeron que esperara."],["Apparently, the system is down.","Al parecer, el sistema está caído."]],
+ [["M","What did the client say?","¿Qué dijo el cliente?"],["F","She said she was unhappy with the delay.","Dijo que estaba molesta por el retraso."],["M","Did she ask for anything?","¿Pidió algo?"],["F","She asked if we could extend the deadline. Apparently, they have a new budget.","Preguntó si podíamos extender la fecha. Al parecer, tienen nuevo presupuesto."]],
+ 'Reportar lo que otros dijeron sin perder el tiempo verbal.','estilo indirecto · told / asked / apparently'],
+['B2',11,'Lo que desearías',[["I wish I had more time.","Ojalá tuviera más tiempo."],["If I had the budget, I'd hire two people.","Si tuviera el presupuesto, contrataría a dos personas."],["I wish I had known earlier.","Ojalá lo hubiera sabido antes."],["If we had launched sooner, we'd have won.","Si hubiéramos lanzado antes, habríamos ganado."],["It's about time we changed.","Ya es hora de que cambiemos."]],
+ [["F","I wish I had more time for the project.","Ojalá tuviera más tiempo para el proyecto."],["M","If you had the budget, what would you do?","Si tuvieras el presupuesto, ¿qué harías?"],["F","I'd hire two people. I wish I had asked earlier.","Contrataría a dos personas. Ojalá lo hubiera pedido antes."],["M","It's about time we changed the process.","Ya es hora de que cambiemos el proceso."]],
+ 'Hablar de situaciones irreales y arrepentimientos.','segundo y tercer condicional · wish'],
+['B2',12,'Dar y recibir feedback',[["I really appreciate your effort.","Aprecio mucho tu esfuerzo."],["One thing that could be improved is the timing.","Algo que podría mejorar es el tiempo."],["Have you considered another approach?","¿Has considerado otro enfoque?"],["I see where you're coming from.","Entiendo tu punto de vista."],["Thanks for the heads-up.","Gracias por el aviso."]],
+ [["M","I really appreciate your effort on the report.","Aprecio mucho tu esfuerzo en el reporte."],["M","One thing that could be improved is the timing.","Algo que podría mejorar es el tiempo."],["F","I see where you're coming from. Have you considered a shorter version?","Entiendo tu punto. ¿Has considerado una versión más corta?"],["M","Good idea. Thanks for the feedback.","Buena idea. Gracias por el feedback."]],
+ 'Dar crítica constructiva y recibirla con madurez.','lenguaje suavizado · could be improved'],
+['B2',13,'Phrasal verbs de oficina',[["Let's follow up next week.","Demos seguimiento la próxima semana."],["We need to figure it out.","Necesitamos resolverlo."],["I'll look into it.","Lo voy a investigar."],["The meeting was called off.","Se canceló la reunión."],["We ran out of time.","Se nos acabó el tiempo."]],
+ [["F","The meeting was called off.","Se canceló la reunión."],["M","We ran out of time last time too. Let's follow up next week.","Se nos acabó el tiempo la vez pasada también. Demos seguimiento la próxima semana."],["F","I'll look into the budget.","Voy a investigar el presupuesto."],["M","Great. We need to figure it out soon.","Perfecto. Necesitamos resolverlo pronto."]],
+ 'Entender y usar los phrasal verbs más comunes del trabajo.','phrasal verbs: follow up, look into, call off, run out of'],
+['B2',14,'Probabilidad y riesgo',[["It might not work.","Puede que no funcione."],["There's a good chance we'll finish on time.","Hay buena probabilidad de terminar a tiempo."],["It's unlikely to happen.","Es poco probable que ocurra."],["We can't rule out delays.","No podemos descartar retrasos."],["The biggest risk is the vendor.","El mayor riesgo es el proveedor."]],
+ [["F","Do you think we'll launch on time?","¿Crees que lanzaremos a tiempo?"],["M","There's a good chance, but we can't rule out delays.","Hay buena probabilidad, pero no podemos descartar retrasos."],["F","What's the biggest risk?","¿Cuál es el mayor riesgo?"],["M","The vendor. It's unlikely to fail, but it might not work.","El proveedor. Es poco probable que falle, pero puede que no funcione."]],
+ 'Hablar de incertidumbre y riesgo con precisión.','might / unlikely / chance · rule out'],
+['B2',15,'Networking y plática ligera',[["What brings you here?","¿Qué te trae por aquí?"],["How do you know the host?","¿De dónde conoces al anfitrión?"],["We should stay in touch.","Deberíamos mantenernos en contacto."],["Here's my card.","Aquí está mi tarjeta."],["It was great catching up.","Fue un gusto ponernos al día."]],
+ [["F","What brings you to the conference?","¿Qué te trae a la conferencia?"],["M","I'm presenting tomorrow. How about you?","Presento mañana. ¿Y tú?"],["F","I'm here to meet new partners. Here's my card.","Vine a conocer nuevos socios. Aquí está mi tarjeta."],["M","We should stay in touch. It was great meeting you.","Deberíamos mantenernos en contacto. Fue un gusto conocerte."]],
+ 'Iniciar, mantener y cerrar una conversación profesional informal.','small talk · preguntas abiertas · cierres'],
+['B2',16,'Resumir y concluir',[["In a nutshell, we're on track.","En resumen, vamos bien."],["The main point is cost.","El punto principal es el costo."],["Let me recap.","Permítanme recapitular."],["We've agreed on three actions.","Acordamos tres acciones."],["Let's circle back on Friday.","Retomemos el viernes."]],
+ [["F","Let me recap. The main point is cost.","Permítanme recapitular. El punto principal es el costo."],["F","We've agreed on three actions.","Acordamos tres acciones."],["M","In a nutshell, we're on track.","En resumen, vamos bien."],["F","Let's circle back on Friday.","Retomemos el viernes."]],
+ 'Cerrar una reunión con resumen, acuerdos y siguiente paso (capstone B2).','recapitular · acuerdos · cierre']
+];
+// objetivos y foco de las 24 lecciones originales
+const LES_META={
+'A2-1':['Saludar y presentarte en una primera conversación.','To be · presentaciones'],
+'A2-2':['Decir de dónde eres, dónde vives y qué idioma hablas.','where / from · live'],
+'A2-3':['Pedir y pagar algo en una cafetería.','I\'d like · how much'],
+'A2-4':['Preguntar y entender direcciones sencillas.','imperativos · turn / go straight'],
+'A2-5':['Hablar de horas y días para fijar una cita.','what time · on / at'],
+'A2-6':['Hablar de tu familia y de la gente cercana.','my / your · have / has'],
+'A2-7':['Pedir en un restaurante y resolver detalles.','I\'ll have · could I'],
+'A2-8':['Describir tu trabajo y tu rutina laboral.','presente simple · work'],
+'B1-1':['Proponer y organizar planes del fin de semana.','going to · why don\'t we'],
+'B1-2':['Contar lo que pasó con pasado simple.','pasado simple · time words'],
+'B1-3':['Dar tu opinión con fundamentos.','I think / in my opinion'],
+'B1-4':['Resolver trámites en un hotel.','vocabulario de hotel · could you'],
+'B1-5':['Plantear un problema y pedir solución.','problem + request'],
+'B1-6':['Participar en una reunión de trabajo.','lenguaje de reunión'],
+'B1-7':['Hablar de salud y bienestar.','symptoms · should'],
+'B1-8':['Hablar de tus experiencias y logros.','present perfect básico'],
+'B2-1':['Negociar condiciones con firmeza y cortesía.','concesiones · in return'],
+'B2-2':['Hablar de hipótesis y escenarios.','condicionales'],
+'B2-3':['Quejarte con elegancia y obtener resultados.','lenguaje diplomático'],
+'B2-4':['Explicar banca y negocios digitales a un extranjero.','vocabulario profesional'],
+'B2-5':['Matizar tu opinión para sonar preciso.','hedging · to some extent'],
+'B2-6':['Entender y usar expresiones idiomáticas del día a día.','modismos frecuentes'],
+'B2-7':['Contestar bien en una entrevista de trabajo.','respuestas STAR'],
+'B2-8':['Debatir y cerrar acuerdos.','acordar / discrepar']
+};
+
+
 /* ===== Lecciones guiadas (método de recuerdo gradual). Contenido original. ===== */
 const LES_RAW=[
 ['A2',1,'Saludos y presentaciones',[["Hello.","Hola."],["My name is Anna.","Me llamo Anna."],["Nice to meet you.","Mucho gusto."],["How are you?","¿Cómo estás?"],["I'm fine, thanks.","Estoy bien, gracias."]],
@@ -388,7 +544,10 @@ const LES_RAW=[
 ['B2',8,'Debatir y cerrar',[["Let me play devil's advocate.","Déjame hacer de abogado del diablo."],["I couldn't agree more.","No podría estar más de acuerdo."],["That's a fair point.","Es un punto válido."],["To sum up, we need more time.","En resumen, necesitamos más tiempo."],["Moving forward, we'll meet weekly.","De ahora en adelante, nos reuniremos cada semana."]],
  [["F","Let me play devil's advocate.","Déjame hacer de abogada del diablo."],["M","That's a fair point.","Es un punto válido."],["F","To sum up, we need more time.","En resumen, necesitamos más tiempo."],["M","I couldn't agree more. Moving forward, we'll meet weekly.","No podría estar más de acuerdo. De ahora en adelante, nos reuniremos cada semana."]]]
 ];
-const LES=LES_RAW.map(r=>({id:r[0]+'-'+r[1],lvl:r[0],n:r[1],t:r[2],ph:r[3],dlg:r[4]}));
+const LV_ORDER=['A1','A2','B1','B2'];
+const LES=[...LES_RAW,...LES_NEW].map(r=>{const id=r[0]+'-'+r[1],m=LES_META[id]||[];return {id,lvl:r[0],n:r[1],t:r[2],ph:r[3],dlg:r[4],obj:r[5]||m[0]||'',foc:r[6]||m[1]||''}})
+ .filter(l=>LV_ORDER.includes(l.lvl)&&Array.isArray(l.ph)&&l.ph.length>=5&&l.ph.every(p=>p&&p[0]&&p[1])&&Array.isArray(l.dlg)&&l.dlg.length>=2&&l.dlg.every(x=>x&&(x[0]==='F'||x[0]==='M')&&x[1]&&x[2]))
+ .sort((a,b)=>LV_ORDER.indexOf(a.lvl)-LV_ORDER.indexOf(b.lvl)||a.n-b.n);
 
 /* ===== Lógica ===== */
 (()=>{
@@ -412,6 +571,11 @@ const KEY='eb.v2';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
 const S=Object.assign({level:'B1',key:'',rate:1,speak:true,saved:[],days:{},scores:[],done:{},custom:[]},load());
 if(!Array.isArray(S.custom))S.custom=[];
+['saved','scores'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
+['days','done'].forEach(k=>{if(!S[k]||typeof S[k]!=='object'||Array.isArray(S[k]))S[k]={}});
+if(!['A2','B1','B2'].includes(S.level))S.level='B1';
+if(!(S.rate>=0.5&&S.rate<=1.5))S.rate=1;
+S.saved=S.saved.filter(c=>c&&typeof c==='object'&&c.en);
 S.custom.forEach(c=>{if(!SCENES.some(s=>s.id===c.id))SCENES.push(c)});
 if(!S.key){try{S.key=localStorage.getItem('openai_api_key')||''}catch(e){}}
 let saveWarned=false;
@@ -628,7 +792,7 @@ function dayNum(){const t=new Date();return Math.floor(Date.UTC(t.getFullYear(),
 function dailyMissions(){
   const n=dayNum(),d=dayStat(),due=dueCards().length;
   const next=SCENES.find(s=>!S.done[s.id]&&s.lvl===S.level)||SCENES.find(s=>!S.done[s.id])||SCENES[0];
-  const sc=SCENES[n%SCENES.length],ls=LES.filter(l=>l.lvl===S.level),ln=ls.find(l=>!S.ldone[l.id])||ls[n%ls.length];
+  const sc=SCENES[n%SCENES.length],ln=routeLes();
   const goal=[5,8,10,6,8,10,5][n%7];
   const rev=S.saved.length===0?{ok:false,t:'Guarda tu primera frase',s:'ninguna aún',go:'#escenas'}
     :due>0?{ok:false,t:'Repasa '+due+(due===1?' frase':' frases'),s:'pendiente',go:'#frases'}
@@ -658,7 +822,7 @@ function vHoy(){
   <h2>Sin mirar la pantalla</h2>
   <ul>
   <li><a class="card autocard" href="#lecciones"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-3a8 8 0 0116 0v3M4 14h3v5H4zM17 14h3v5h-3z"/></svg></span><span><b>Lecciones guiadas</b><small>Escucha, responde en voz alta y repasa a intervalos</small></span></a></li>
-  <li><a class="card autocard" href="#dormir-${(LES.filter(l=>l.lvl===S.level).find(l=>!S.ldone[l.id])||LES[0]).id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span><span><b>Modo dormido</b><small>Repaso en voz baja con temporizador</small></span></a></li>
+  <li><a class="card autocard" href="#dormir-${(LES.filter(l=>l.lvl===lvLes()).find(l=>!S.ldone[l.id])||routeLes()).id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span><span><b>Modo dormido</b><small>Repaso en voz baja con temporizador</small></span></a></li>
   <li><a class="card autocard" href="#auto"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5a2 2 0 012-1.4h7a2 2 0 012 1.4L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5"/></svg></span><span><b>Modo Auto</b><small>Escenas solo con audio mientras manejas</small></span></a></li>
   </ul>
   <h2>Sigue con esta escena</h2>
@@ -1293,6 +1457,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&gready()&&
 /* ===== Lecciones guiadas y modo dormido ===== */
 const lesS={id:'',steps:[],i:0,on:false,tok:0,sleep:false,wait:0,end:0,cur:null,prep:null};
 S.sleepMin=S.sleepMin||30;
+const lvLes=()=>LV_ORDER.includes(S.lvLes)?S.lvLes:routeLes().lvl;
+const routeLes=()=>LES.find(l=>!S.ldone[l.id])||LES[LES.length-1];
+const nextAfter=id=>{const k=LES.findIndex(l=>l.id===id);return k>=0&&k<LES.length-1?LES[k+1]:null};
 const NARR='nova',VF='coral',VM='onyx';
 const lesById=id=>LES.find(l=>l.id===id)||LES[0];
 const pmsFor=en=>Math.max(2600,1500+String(en).trim().split(/\s+/).length*620);
@@ -1304,7 +1471,7 @@ function lesSteps(L,sleep){
     L.ph.forEach((p,j)=>{E(p[0],vo(j),j===0);P(pmsFor(p[0])+1500);N(p[1]);P(2200);E(p[0],vo(j+1));P(3000)});
     return st;
   }
-  N('Lección '+L.n+'. '+L.t+'. Escucha la conversación completa. Todavía no te preocupes por entenderla toda.',true);
+  N('Lección '+L.n+'. '+L.t+'.'+(L.obj?' Objetivo: '+L.obj:'')+' Escucha la conversación completa. Todavía no te preocupes por entenderla toda.',true);
   L.dlg.forEach(x=>{E(x[1],x[0]);P(900)});
   L.ph.forEach((p,j)=>{
     N('Nueva frase. Escucha.',true);E(p[0],vo(j));N('Significa: '+p[1]);
@@ -1357,7 +1524,7 @@ function lesNext(id){const L=lesById(id),same=LES.filter(x=>x.lvl===L.lvl);retur
 function paintLes(){if(view==='leccion'){const el=$('#v-leccion');if(el)el.innerHTML=vLeccion()}}
 function lesRun(){
   const tok=++lesS.tok;
-  (async()=>{
+  (async()=>{try{
     while(lesS.on&&tok===lesS.tok){
       if(lesS.sleep&&Date.now()>=lesS.end){lesStop();toast('Buenas noches.');return}
       if(lesS.i>=lesS.steps.length){
@@ -1374,7 +1541,7 @@ function lesRun(){
       if(!ok){lesStop();toast('No pude reproducir el audio. Revisa tu conexión o tu API key.');return}
       lesS.i++;
     }
-  })();
+  }catch(err){console.error(err);if(tok===lesS.tok){lesStop();toast('La lección se detuvo por un error. Puedes retomarla.')}}})();
 }
 function lesStart(){
   if(lesS.on)return;
@@ -1403,13 +1570,15 @@ async function lesPrep(){
   await Promise.all([w(),w(),w()]);const er=lesS.prep.err;lesS.prep=null;toast(er?'Faltaron algunas frases. Revisa tu conexión y vuelve a intentar.':'Lección lista para escucharla sin conexión.');paintLes();
 }
 function vLecciones(){
-  const lv=S.level,list=LES.filter(l=>l.lvl===lv),nx=list.find(l=>!S.ldone[l.id])||list[0];
-  return `<p class="eyebrow">Audio guiado</p><h1 class="h1">Lecciones guiadas.</h1>
-  <p class="lead">Escuchas, el instructor te pide la frase en español, tú la dices en voz alta y escuchas la respuesta. Las frases vuelven a salir a intervalos crecientes para que se queden. No necesitas mirar la pantalla.</p>
-  <div class="row" role="group" aria-label="Nivel">${['A2','B1','B2'].map(l=>`<button class="chip" data-act="lvl" data-v="${l}" aria-pressed="${S.level===l}">${l}</button>`).join('')}</div>
+  const lv=lvLes(),list=LES.filter(l=>l.lvl===lv),rt=routeLes(),nx=list.find(l=>!S.ldone[l.id])||list[0];
+  const tot=LES.filter(l=>S.ldone[l.id]).length;
+  return `<p class="eyebrow">Audio guiado · ${tot} de ${LES.length} lecciones</p><h1 class="h1">Lecciones guiadas.</h1>
+  <p class="lead">Escuchas, el instructor te pide la frase en español, tú la dices en voz alta y escuchas la respuesta. Cada lección tiene un objetivo y repasa lo anterior. Sigue la ruta en orden, de A1 a B2.</p>
+  <a class="card autocard" href="#leccion-${rt.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></span><span><b>Tu siguiente lección · ${rt.lvl} · ${rt.n}</b><small>${esc(rt.t)}: ${esc(rt.obj)}</small></span></a>
+  <div class="row" role="group" aria-label="Nivel">${LV_ORDER.map(l=>{const t=LES.filter(x=>x.lvl===l);return `<button class="chip" data-act="lvles" data-v="${l}" aria-pressed="${lv===l}">${l} · ${t.filter(x=>S.ldone[x.id]).length}/${t.length}</button>`}).join('')}</div>
   <a class="card autocard" href="#dormir-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></span><span><b>Modo dormido</b><small>Voz baja y con temporizador. Repasa la lección ${nx.n} mientras duermes.</small></span></a>
   <h2>Nivel ${lv} · ${list.filter(l=>S.ldone[l.id]).length} de ${list.length}</h2>
-  <ul>${list.map(l=>{const r=S.ldone[l.id];return `<li><a class="card les-c${r?' ok':''}" href="#leccion-${l.id}"><span class="n">${r?I.check:l.n}</span><span class="t"><b>${esc(l.t)}</b><small>Lección ${l.n} · ${lesMin(l)} min aprox.${r?' · hecha '+(r.n>1?r.n+' veces':'1 vez'):''}</small></span></a></li>`}).join('')}</ul>`;
+  <ul>${list.map(l=>{const r=S.ldone[l.id];return `<li><a class="card les-c${r?' ok':''}" href="#leccion-${l.id}"><span class="n">${r?I.check:l.n}</span><span class="t"><b>${esc(l.t)}</b><small>${esc(l.obj)}</small><small>${lesMin(l)} min aprox.${r?' · hecha '+(r.n>1?r.n+' veces':'1 vez'):''}</small></span></a></li>`}).join('')}</ul>`;
 }
 function vLeccion(){
   const L=lesById(lesS.id),total=Math.max(1,lesS.steps.length),pct=Math.round(lesS.i/total*100),st=lesS.cur;
@@ -1422,6 +1591,7 @@ function vLeccion(){
   if(lesS.on&&st){now=st.k==='p'?'Tu turno: dilo en voz alta.':st.k==='n'?'Instructor: '+st.t:st.t}
   return `<p class="eyebrow">${lesS.sleep?'Modo dormido':'Lección guiada'} · ${L.lvl}</p>
   <h1 class="h1">${esc(L.t)}</h1>
+  ${L.obj?`<p class="lead" style="margin:0">Objetivo: ${esc(L.obj)}${L.foc?' <small style="display:block;color:var(--muted)">Foco: '+esc(L.foc)+'</small>':''}</p>`:''}
   <div class="row" role="group" aria-label="Modo"><a class="chip" href="#leccion-${L.id}" aria-pressed="${!lesS.sleep}">Guiada</a><a class="chip" href="#dormir-${L.id}" aria-pressed="${lesS.sleep}">Modo dormido</a></div>
   <div class="aut"><div class="now" aria-live="polite"><span class="who">Lección ${L.n} · ${lesS.i} de ${lesS.steps.length} pasos</span><span class="en" style="${st&&st.k==='n'?'color:var(--muted);font-size:1.05rem;font-weight:600':''}">${esc(now)}</span></div>
   ${lesS.wait&&lesS.on?`<div class="wbar" aria-label="Tu turno"><i style="animation-duration:${lesS.wait}ms"></i></div>`:`<div class="lpr" aria-hidden="true"><i style="width:${pct}%"></i></div>`}
@@ -1433,6 +1603,7 @@ function vLeccion(){
   ${lesS.sleep?`<p class="eyebrow">Apagar en</p><div class="row" role="group" aria-label="Temporizador">${[15,30,45,60].map(m=>`<button class="chip" data-act="les-min" data-v="${m}" aria-pressed="${S.sleepMin===m}">${m} min</button>`).join('')}</div><p class="warn">Repite en voz baja las frases en inglés con su significado, de esta lección y las siguientes de tu nivel. Al terminar el tiempo baja el volumen y se detiene. Deja el teléfono conectado y el volumen del teléfono bajo.</p>`
    :`<p class="eyebrow">Velocidad del inglés</p><div class="row" role="group" aria-label="Velocidad">${[0.8,1,1.2].map(r=>`<button class="chip" data-act="auto-rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}</div>`}
   <div class="row"><button class="btn sm ghost" data-act="les-prep"${lesS.prep?' disabled':''}>${lesS.prep?'Preparando '+lesS.prep.n+' de '+lesS.prep.t+'…':'Preparar audio para escuchar sin conexión'}</button></div>
+  ${(()=>{const nx=nextAfter(L.id);return nx&&S.ldone[L.id]&&!lesS.on?`<a class="card autocard" href="#${lesS.sleep?'dormir':'leccion'}-${nx.id}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7zM19 5v14"/></svg></span><span><b>Siguiente: ${esc(nx.t)}</b><small>${nx.lvl} · lección ${nx.n}</small></span></a>`:''})()}
   ${S.ldone[L.id]?`<p class="tip">Ya hiciste esta lección ${S.ldone[L.id].n>1?S.ldone[L.id].n+' veces':'1 vez'}. Repetirla ayuda.</p>`:''}
   <p class="warn">Al empezar, la voz natural se prepara frase por frase y puede tardar unos segundos. Prepara el audio antes de manejar o dormir. Por seguridad, no uses el teléfono mientras manejas.</p></div>`;
 }
@@ -1440,10 +1611,20 @@ function vLeccion(){
 /* ===== Enrutador ===== */
 const VIEWS={lecciones:vLecciones,leccion:vLeccion,auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,progreso:vProgreso};
 function paint(){
-  const el=$('#v-'+view);el.innerHTML=VIEWS[view]();
-  if(view==='hablar')afterHablar();
-  if(view==='escena')loadIll();
+  const el=$('#v-'+view);
+  try{
+    el.innerHTML=VIEWS[view]();
+    if(view==='hablar')afterHablar();
+    if(view==='escena')loadIll();
+  }catch(err){
+    console.error(err);
+    el.innerHTML='<h1 class="h1">Algo salió mal.</h1><p class="lead">No pude mostrar esta pantalla. Tu progreso sigue guardado.</p><div class="row"><a class="btn" href="#hoy">Ir a Hoy</a><button class="btn ghost" onclick="location.reload()">Recargar la app</button></div>';
+  }
 }
+let errT=0;
+function errSoft(){const t=Date.now();if(t-errT<15000)return;errT=t;try{toast('Ocurrió un error inesperado. Tu progreso está a salvo.')}catch(e){}}
+window.addEventListener('error',e=>{if(e&&e.message&&/ResizeObserver|Script error/i.test(e.message))return;errSoft()});
+window.addEventListener('unhandledrejection',e=>{try{e.preventDefault()}catch(x){}errSoft()});
 function route(){
   const h=(location.hash||'#hoy').slice(1);
   const m=h.match(/^escena-(\d+)$/);
@@ -1461,6 +1642,7 @@ function route(){
 
 /* ===== Acciones ===== */
 const H={
+  lvles(b){S.lvLes=b.dataset.v;save();paint()},
   'les-toggle'(){lesS.on?lesStop():lesStart()},
   'les-prev'(){lesSkip(-1)},
   'les-next'(){lesSkip(1)},
@@ -1663,7 +1845,6 @@ window.addEventListener('appinstalled',()=>{installEv=null;S.noInstall=true;save
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 msInit();route();
 })();
-
 </script>
 </body>
 </html>
