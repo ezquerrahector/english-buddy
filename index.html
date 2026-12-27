@@ -863,7 +863,7 @@ if(!S.sync||typeof S.sync!=='object')S.sync={};
 if(!S.ldone||typeof S.ldone!=='object')S.ldone={};
 if(![5,10,15,20].includes(S.goal))S.goal=10;
 if(!S.vd||typeof S.vd!=='object')S.vd={};
-if(!S.esFix){S.esFix=1;S.esModel='';}
+try{Object.keys(S.ldone||{}).forEach(k=>{const m=/^ESC-(\d+)$/.exec(k);if(m&&!S.done[+m[1]]){S.done[+m[1]]=true;S.doneAt[+m[1]]={d:(S.ldone[k]||{}).d||today(),m:'Escena guiada',n:(S.ldone[k]||{}).n||1}}})}catch(e){}if(!S.esFix){S.esFix=1;S.esModel='';}
 if(!['en','en2','es-en','es-en2','en-es'].includes(S.scLang))S.scLang='en';
 if(!Array.isArray(S.frozen))S.frozen=[];
 if(!(S.freezes>=0))S.freezes=0;
@@ -892,14 +892,14 @@ function bump(f,n=1){const k=today();const d=S.days[k]||(S.days[k]={lines:0,msgs
 const dueCards=()=>{const t=today();return S.saved.filter(c=>c.next<=t)};
 
 /* ---- Estado de la interfaz ---- */
-let view='hoy',scF='all',scen='free',busy=false,micBusy=false,resetArm=false;
+let view='hoy',scF='all',pendS=false,pendL=false,scen='free',busy=false,micBusy=false,resetArm=false;
 let cur={id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1};
 let rev={on:false,q:[],i:0,flip:false,ok:0,fin:null};
 let chat=[],chatUI=[];
 let delArm=0,vbusy=false,prefill='';
 let act={me:'',on:false,hard:false,scores:[],turn:null,lis:false};
 if(!S.ui||typeof S.ui!=='object'||Array.isArray(S.ui))S.ui={};
-const uiSet=(k,v)=>{S.ui[k]=v;save()};
+const uiSet=(k,v)=>{S.ui[k]=v;save()};pendS=!!S.ui.pendS;pendL=!!S.ui.pendL;
 let installEv=null,findNote='',pendingSearch='';
 let yt={q:'',res:[],busy:false,err:'',sel:''};
 const ILL={1:'img/scene-1.svg',2:'img/scene-2.svg',3:'img/scene-3.svg',4:'img/scene-4.svg',5:'img/scene-5.svg'};
@@ -1139,22 +1139,22 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 52</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 54</span></div>`;
 }
 
 function vEscenas(){
-  const list=SCENES.filter(s=>scF==='all'||s.lvl===scF);
+  const list=SCENES.filter(s=>(scF==='all'||s.lvl===scF)&&(!pendS||!S.done[s.id]));
   const T=[['escenas','Escenas'],['videos','Con video'],['series','Frases de series']];
   return `<h1 class="h1">Escenas</h1>
   <p class="lead sm">Diálogos cortos y cómicos para escuchar, completar y repetir. Elige una pestaña.</p>
   <div class="row" role="group" aria-label="Secciones de escenas">${T.map(([k,l])=>`<button class="chip" data-act="esctab" data-v="${k}" aria-pressed="${escT===k}">${l}</button>`).join('')}</div>
   ${escT==='escenas'?`
-  <div class="row mini" role="group" aria-label="Mostrar escenas de nivel">${['all','A2','B1','B2'].map(l=>`<button class="chip" data-act="flt" data-v="${l}" aria-pressed="${scF===l}">${l==='all'?'Todas':l}</button>`).join('')}</div>
+  <div class="row mini" role="group" aria-label="Mostrar escenas de nivel">${['all','A2','B1','B2'].map(l=>`<button class="chip" data-act="flt" data-v="${l}" aria-pressed="${scF===l}">${l==='all'?'Todas':l}</button>`).join('')}<button class="chip" data-act="pend" data-v="s" aria-pressed="${pendS}">Solo pendientes</button></div>
   <details class="card gen"><summary><b>＋ Crear escena nueva con IA</b></summary><p class="tip">ChatGPT escribe una escena original con audio y todos los ejercicios. Elige el nivel y un tema:</p>
     <div class="row" role="group" aria-label="Nivel de la escena">${['A2','B1','B2'].map(l=>`<button class="chip" data-act="lvl" data-v="${l}" aria-pressed="${S.level===l}">${l}</button>`).join('')}</div>
     <div class="row" role="group" aria-label="Tema de la escena">${[['any','Sorpréndeme'],['airport','Aeropuerto'],['first date','Cita'],['supermarket','Súper'],['office','Oficina'],['restaurant','Restaurante'],['gym','Gimnasio'],['moving apartments','Mudanza']].map(([v,l])=>`<button class="chip" data-act="gen-scene" data-v="${v}">${l}</button>`).join('')}</div>
   </details>
-  <ul>${list.map(sc=>`<li><a class="card sc" href="#escena-${sc.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${sc.lvl}</span><span class="tag">${sc.lines.length} líneas</span>${S.done[sc.id]?`<span class="tag">${I.check} Hecha${S.doneAt[sc.id]?' · '+new Date(S.doneAt[sc.id].d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''}</span>`:''}</span><h3>${esc(sc.t)}</h3><p>${esc(sc.blurb)}</p></span></a></li>`).join('')}</ul>
+  ${list.length?'':'<p class="tip">¡No te queda ninguna escena pendiente en este nivel! Quita el filtro para repasar.</p>'}<ul>${list.map(sc=>`<li><a class="card sc" href="#escena-${sc.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${sc.lvl}</span><span class="tag">${sc.lines.length} líneas</span>${S.done[sc.id]?`<span class="tag">${I.check} Hecha${S.doneAt[sc.id]?' · '+new Date(S.doneAt[sc.id].d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''}</span>`:''}</span><h3>${esc(sc.t)}</h3><p>${esc(sc.blurb)}</p></span></a></li>`).join('')}</ul>
   `:''}
   ${escT==='videos'?`
   <a class="card sc" href="#video"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">Nuevo</span></span><h3>Escena con tu propio video</h3><p>Pega el link de YouTube y los subtítulos de tu serie. ChatGPT los separa línea por línea, con traducción y ejercicios.</p></span></a>
@@ -1924,7 +1924,7 @@ function vAjustes(){
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`)}
   <p class="tip" style="margin-top:20px">Versión ${APPV}</p>`;
 }
-const APPV=52;
+const APPV=54;
 function sceneGuided(sc){
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms});
   const sp=[...new Set(sc.lines.map(l=>l.w))];
@@ -2053,7 +2053,7 @@ function lesStart(){
 function lesStop(){lesS.on=false;lesS.tok++;lesS.wait=0;sayTok++;haltAudio();keepOff();AU.volume=1;setStatus(null);try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}paintLes()}
 function lesDone(){
   const L=lesById(lesS.id);lesS.on=false;lesS.tok++;keepOff();AU.volume=1;lesS.wait=0;
-  const p=S.ldone[L.id]||{};S.ldone[L.id]={d:today(),n:(p.n||0)+1};bump('les');save();
+  const p=S.ldone[L.id]||{};S.ldone[L.id]={d:today(),n:(p.n||0)+1};bump('les');save();if(L.scene){const wasD=!!S.done[L.scene.id];markDone(L.scene,lesS.sleep?'Modo dormido':'Escena guiada')}
   lesS.i=0;lesS.fin=true;toast('Lección terminada y guardada.');try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}paintLes();
 }
 function lesSkip(d){
@@ -2090,7 +2090,9 @@ function vLecciones(){
   <h2>Elige un nivel</h2>
   <div class="row" role="group" aria-label="Nivel">${LV_ORDER.map(tagLv).join('')}</div>
   <h2>Nivel ${lv}: ${list.filter(l=>S.ldone[l.id]).length} de ${list.length} hechas</h2>
-  <ul>${list.map(l=>{const r=S.ldone[l.id],isNext=l.id===rt.id;const st=r?'<span class="tag" style="color:var(--good)">Hecha'+(r.n>1?' ×'+r.n:'')+'</span>':isNext?'<span class="tag" style="color:var(--tally)">Siguiente</span>':'<span class="tag">Pendiente</span>';return `<li><a class="card les-c${r?' ok':''}${isNext?' next':''}" href="#leccion-${l.id}"><span class="n">${r?I.check:l.n}</span><span class="t"><b>${esc(l.t)}</b><small>${esc(l.obj)}</small><small>${st} · ${lesMin(l)} min</small></span></a></li>`}).join('')}</ul>`;
+  <div class="row mini"><button class="chip" data-act="pend" data-v="l" aria-pressed="${pendL}">Solo pendientes</button></div>
+  ${list.some(l=>!pendL||!S.ldone[l.id])?'':'<p class="tip">¡Terminaste todas las lecciones de este nivel! Quita el filtro para repasarlas.</p>'}
+  <ul>${list.filter(l=>!pendL||!S.ldone[l.id]).map(l=>{const r=S.ldone[l.id],isNext=l.id===rt.id;const st=r?'<span class="tag" style="color:var(--good)">Hecha'+(r.n>1?' ×'+r.n:'')+'</span>':isNext?'<span class="tag" style="color:var(--tally)">Siguiente</span>':'<span class="tag">Pendiente</span>';return `<li><a class="card les-c${r?' ok':''}${isNext?' next':''}" href="#leccion-${l.id}"><span class="n">${r?I.check:l.n}</span><span class="t"><b>${esc(l.t)}</b><small>${esc(l.obj)}</small><small>${st} · ${lesMin(l)} min</small></span></a></li>`}).join('')}</ul>`;
 }
 function vLeccion(){
   const L=lesById(lesS.id),total=Math.max(1,lesS.steps.length),pct=lesS.fin?100:Math.round(lesS.i/total*100),st=lesS.cur;
@@ -2235,6 +2237,7 @@ const H={
   'auto-scene'(b){const was=auto.on;auto.id=+b.dataset.v;auto.i=0;if(was){sayTok++;haltAudio();autoRun()}else{msMeta();paintAuto()}},
   lvl(b){S.level=b.dataset.v;save();paint()},
   flt(b){scF=b.dataset.v;uiSet('scF',scF);paint()},
+  pend(b){if(b.dataset.v==='s'){pendS=!pendS;uiSet('pendS',pendS)}else{pendL=!pendL;uiSet('pendL',pendL)}paint()},
   mode(b){stopAudio();cur.mode=b.dataset.v;uiSet('mode',cur.mode);cur.res=S.part[cur.id+'|'+cur.mode]||{};cur.open=-1;paint()},
   rate(b){S.rate=parseFloat(b.dataset.v);save();refreshCtl()},
   'toggle-es'(){cur.es=!cur.es;uiSet('es',cur.es);paint()},
