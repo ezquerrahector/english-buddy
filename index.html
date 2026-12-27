@@ -122,6 +122,7 @@ ul{list-style:none;padding:0;display:grid;gap:10px}
 /* Subtítulos */
 .sub{font-size:1.15rem;line-height:1.7}
 .sub.big{font-size:1.3rem;line-height:1.8}
+[data-say],[data-line]{cursor:pointer}
 .s{background:#000;color:var(--sub);padding:.15em .45em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark.k{background:transparent;color:var(--sub);text-decoration:underline dotted var(--sub);text-underline-offset:4px;text-decoration-thickness:2px}
 .line{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}
@@ -1139,7 +1140,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 56</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 57</span></div>`;
 }
 
 function vEscenas(){
@@ -1312,7 +1313,7 @@ function lineHTML(sc,i){
   const play=`<button class="btn sm" data-act="play-line" data-i="${i}">${I.play} Escuchar</button>`;
   let main='',acts='';
   if(m==='listen'){
-    main=`<p class="sub">${marked(L)}</p>${cur.es?`<p class="es">${esc(L.es)}</p>`:''}`;
+    main=`<p class="sub" data-line="${i}">${marked(L)}</p>${cur.es?`<p class="es">${esc(L.es)}</p>`:''}`;
     acts=play+`<button class="btn sm ghost" data-act="open" data-i="${i}">${cur.open===i?'Cerrar desglose':'Desglose'}</button>`;
     if(cur.open===i){
       main+=`<div class="det"><p class="es">${esc(L.es)}</p>${L.k.map(c=>`<p><b>${esc(c[0])}</b> · ${esc(c[1])}</p>`).join('')}${L.p?`<p class="tip">Pronunciación: ${esc(L.p)}</p>`:''}<div><button class="btn sm" data-act="save-line" data-i="${i}">${hasCard(L.en)?'Guardada':'Guardar frase'}</button></div></div>`;
@@ -1325,7 +1326,7 @@ function lineHTML(sc,i){
       +(r?wordsHTML(r)+`<p class="res">${r.pct}% de coincidencia${r.pct<100?` · Correcto: <b>${esc(L.en)}</b>`:''}</p>`:'');
     acts=play+`<button class="btn sm pri" data-act="chk-dict" data-i="${i}">Comprobar</button>`;
   }else{
-    main=r?wordsHTML(r)+`<p class="res">${r.pct}% de coincidencia · Oímos: «${esc(r.said)}»</p>`:`<p class="sub">${esc(L.en)}</p>`;
+    main=r?wordsHTML(r)+`<p class="res">${r.pct}% de coincidencia · Oímos: «${esc(r.said)}»</p>`:`<p class="sub" data-line="${i}">${esc(L.en)}</p>`;
     acts=play+`<button class="btn sm pri" data-act="shadow" data-i="${i}">${I.micS} Repetir</button>`+(r?`<span class="res">${r.pct>=80?'<span class="good">Muy bien</span>':'Inténtalo otra vez'}</span>`:'');
   }
   return `<div class="line${cur.ix===i?' now':''}" id="ln-${i}"><div class="who">${esc(L.w)}</div>${main}<div class="acts">${acts}</div></div>`;
@@ -1552,7 +1553,7 @@ function bubble(role,p,keep){
   const d=document.createElement('div');d.className='m '+role;
   if(role==='me')d.textContent=p;
   else if(role==='note')d.textContent=p;
-  else d.innerHTML=`<p>${esc(p.en)}</p><button class="btn sm ghost" data-act="say" data-t="${esc(p.en)}">${I.play} Escuchar</button>${p.tip?`<div class="tipbox"><b>Tip:</b> ${esc(p.tip)}</div>`:''}${p.es?`<details class="esd"><summary>Ver en español</summary><p>${esc(p.es)}</p></details>`:''}`;
+  else d.innerHTML=`<p data-say="${esc(p.en)}">${esc(p.en)}</p><button class="btn sm ghost" data-act="say" data-t="${esc(p.en)}">${I.play} Escuchar</button>${p.tip?`<div class="tipbox"><b>Tip:</b> ${esc(p.tip)}</div>`:''}${p.es?`<details class="esd"><summary>Ver en español</summary><p>${esc(p.es)}</p></details>`:''}`;
   box.appendChild(d);d.scrollIntoView({block:'end',behavior:'smooth'});
 }
 async function send(text,hidden){
@@ -1602,7 +1603,7 @@ function vFrases(){
   if(rev.on){
     const c=S.saved.find(x=>x.id===rev.q[rev.i]);
     top=`<h2>Repaso · ${rev.i+1} de ${rev.q.length}</h2><div class="card flash">
-      <p class="sub big"><span class="s">${esc(c.en)}</span></p>
+      <p class="sub big"><span class="s" data-say="${esc(c.en)}">${esc(c.en)}</span></p>
       ${rev.flip?`<p class="es">${esc(c.es)}</p>${c.note?`<p class="tip" style="white-space:pre-line">${esc(c.note)}</p>`:''}`:'<p class="tip">Piensa qué significa y cómo la usarías.</p>'}
       <div class="acts" style="justify-content:center"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button></div>
       ${rev.flip?`<div class="acts" style="justify-content:center"><button class="btn" data-act="rev-ans" data-v="0">Otra vez</button><button class="btn pri" data-act="rev-ans" data-v="1">La sabía</button></div>`:`<button class="btn pri" data-act="rev-flip">Mostrar significado</button>`}
@@ -1614,7 +1615,7 @@ function vFrases(){
     top=due.length?`<div class="card"><p>Tienes <b>${due.length}</b> ${due.length===1?'frase lista':'frases listas'} para repasar.</p><div class="row"><button class="btn pri" data-act="rev-start">Empezar repaso</button></div></div>`
       :S.saved.length?`<div class="card"><p>Estás al día. Vuelve mañana para el siguiente repaso, o practica de nuevo ahora.</p><div class="row"><button class="btn sm" data-act="rev-all">Repasar todas otra vez (${S.saved.length})</button><a class="btn sm" href="#leccion-${routeLes().id}">Ir a la siguiente lección</a></div></div>`:'';
   }
-  const list=S.saved.length?`<h2>Todas tus frases · ${S.saved.length}</h2><ul>${S.saved.map(c=>`<li><article class="card sv"><p class="sub"><span class="s">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${c.note?`<p class="tip" style="white-space:pre-line">${esc(c.note)}</p>`:''}<div class="acts"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button><button class="btn sm ghost" data-act="del-card" data-i="${esc(c.id)}">Quitar</button></div></article></li>`).join('')}</ul>`
+  const list=S.saved.length?`<h2>Todas tus frases · ${S.saved.length}</h2><ul>${S.saved.map(c=>`<li><article class="card sv"><p class="sub"><span class="s" data-say="${esc(c.en)}">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${c.note?`<p class="tip" style="white-space:pre-line">${esc(c.note)}</p>`:''}<div class="acts"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button><button class="btn sm ghost" data-act="del-card" data-i="${esc(c.id)}">Quitar</button></div></article></li>`).join('')}</ul>`
     :`<div class="card"><p>Aún no guardas frases.</p><p class="tip">En cualquier escena, toca «Desglose» y luego «Guardar frase». También puedes guardar las frases de series.</p><div class="row"><a class="btn pri" href="#escenas">Ir a las escenas</a></div></div>`;
   const nxl=routeLes();
   const nav=`<div class="card" style="display:grid;gap:8px;margin:6px 0 10px"><b>¿Quieres repasar frases nuevas?</b><span class="tip">Las frases nuevas llegan al hacer cada lección. Aquí puedes cargar las de la lección ${nxl.lvl}-${nxl.n} y repasarlas ya, antes de escucharla.</span><button class="btn pri" data-act="rev-next">Repasar las frases de la lección ${nxl.n}: ${esc(nxl.t)}</button></div><div class="row" style="margin:6px 0 10px;gap:8px">${rev.on?'<button class="btn sm" data-act="rev-exit">Ya me las sé: terminar y guardar</button>':''}<a class="btn sm ${rev.on?'ghost':''}" href="#leccion-${nxl.id}">Siguiente lección: ${esc(nxl.t)} →</a></div>`;
@@ -1635,7 +1636,7 @@ function vPractica(){
   let top;
   if(dr.on){
     const c=L.find(x=>x.id===dr.q[dr.i]);
-    top=`<h2>Repaso · ${dr.i+1} de ${dr.q.length}</h2><div class="card flash"><p class="sub big"><span class="s">${esc(c.en)}</span></p>
+    top=`<h2>Repaso · ${dr.i+1} de ${dr.q.length}</h2><div class="card flash"><p class="sub big"><span class="s" data-say="${esc(c.en)}">${esc(c.en)}</span></p>
     ${dr.flip?`<p class="es">${esc(c.es)}</p>${k==='verbos'?`<p class="tip"><b>Pasado:</b> ${esc(c.a)} · <b>Participio:</b> ${esc(c.b)}</p>`:`<p class="tip">${esc(c.lit)}</p>`}<p class="sub"><span class="s">${esc(c.ex)}</span></p><p class="es">${esc(c.exEs)}</p>`:`<p class="tip">${k==='verbos'?'Piensa qué significa y cómo cambia en pasado.':'Piensa qué quiere decir en realidad.'}</p>`}
     <div class="acts" style="justify-content:center"><button class="btn sm" data-act="dr-say" data-v="${c.id}">${I.play} Escuchar</button>${dr.flip?`<button class="btn sm" data-act="dr-say-ex" data-v="${c.id}">${I.play} Ejemplo</button>`:''}</div>
     ${dr.flip?`<div class="acts" style="justify-content:center"><button class="btn" data-act="dr-ans" data-v="0">Otra vez</button><button class="btn pri" data-act="dr-ans" data-v="1">Lo sabía</button></div>`:`<button class="btn pri" data-act="dr-flip">Mostrar significado</button>`}
@@ -1645,7 +1646,7 @@ function vPractica(){
   }else{
     top=`<div class="card" style="display:grid;gap:10px"><p>${seen.length} de ${L.length} ${D.t.toLowerCase()} vistos · <b>${due.length}</b> para repasar hoy · ${fresh.length} nuevos.</p><div class="row"><button class="btn pri" data-act="dr-start">${due.length?'Empezar repaso':'Aprender 10 nuevos'}</button></div></div>`;
   }
-  const list=`<h2>Todos · ${L.length}</h2><ul>${L.map(c=>`<li><article class="card sv"><p class="sub"><span class="s">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${k==='verbos'?`<p class="tip">${esc(c.a)} · ${esc(c.b)}</p>`:`<p class="tip">${esc(c.lit)}</p>`}<p class="tip">${esc(c.ex)}<br>${esc(c.exEs)}</p><div class="acts"><button class="btn sm" data-act="dr-say" data-v="${c.id}">${I.play} Escuchar</button></div></article></li>`).join('')}</ul>`;
+  const list=`<h2>Todos · ${L.length}</h2><ul>${L.map(c=>`<li><article class="card sv"><p class="sub"><span class="s" data-say="${esc(c.en)}">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${k==='verbos'?`<p class="tip">${esc(c.a)} · ${esc(c.b)}</p>`:`<p class="tip">${esc(c.lit)}</p>`}<p class="tip">${esc(c.ex)}<br>${esc(c.exEs)}</p><div class="acts"><button class="btn sm" data-act="dr-say" data-v="${c.id}">${I.play} Escuchar</button></div></article></li>`).join('')}</ul>`;
   return `<a class="back" href="#frases">← Mis frases</a><h1 class="h1">Verbos y modismos</h1><p class="lead sm">Repaso con intervalos. Los que fallas vuelven pronto; los que sabes tardan más.</p>${tabs}${top}${list}`;
 }
 
@@ -1666,7 +1667,7 @@ function vEscribir(){
   if(wr.on){
     const c=wr.q[wr.i];
     top=`<h2>Escribe en inglés · ${wr.i+1} de ${wr.q.length}</h2><div class="card flash"><p class="sub big"><span class="es" style="font-size:1.2rem">${esc(c.es)}</span></p>
-    ${wr.res?`<p class="${wr.res.ok?'ok':'bad'}" style="margin:8px 0"><b>${wr.res.ok?'¡Correcto!':wr.res.near?'Casi.':'No exactamente.'}</b></p><p class="tip">Tu respuesta: ${esc(wr.res.mine||'—')}</p><p class="sub"><span class="s">${esc(c.en)}</span></p>
+    ${wr.res?`<p class="${wr.res.ok?'ok':'bad'}" style="margin:8px 0"><b>${wr.res.ok?'¡Correcto!':wr.res.near?'Casi.':'No exactamente.'}</b></p><p class="tip">Tu respuesta: ${esc(wr.res.mine||'—')}</p><p class="sub"><span class="s" data-say="${esc(c.en)}">${esc(c.en)}</span></p>
       <div class="acts" style="justify-content:center"><button class="btn sm" data-act="wr-say">${I.play} Escuchar</button><button class="btn pri" data-act="wr-next">${wr.i+1>=wr.q.length?'Terminar':'Siguiente'}</button></div>`
     :`<input id="wr-in" class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe la frase en inglés" style="width:100%;font-size:1.05rem;padding:12px;border-radius:10px"><div class="acts" style="justify-content:center"><button class="btn" data-act="wr-hint">Pista</button><button class="btn pri" data-act="wr-check">Comprobar</button></div><p class="tip" id="wr-h"></p>`}
     <button class="btn ghost sm" data-act="wr-exit">Terminar</button></div>`;
@@ -1924,7 +1925,7 @@ function vAjustes(){
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`)}
   <p class="tip" style="margin-top:20px">Versión ${APPV}</p>`;
 }
-const APPV=56;
+const APPV=57;
 function sceneGuided(sc){
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms});
   const sp=[...new Set(sc.lines.map(l=>l.w))];
@@ -2448,6 +2449,14 @@ document.addEventListener('change',e=>{
   }catch(err){toast('Ese archivo no es una copia válida de English Buddy.')}};r.readAsText(f);
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=H[b.dataset.act];if(f)f(b)});
+document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-say],[data-line]');
+  if(!t||e.target.closest('button,a,input,textarea,summary,select'))return;
+  if((typeof lesS!=='undefined'&&lesS.on)||auto.on){toast('Detén el audio que está sonando para escuchar una frase suelta.');return}
+  if(t.dataset.line!==undefined){const bt=document.querySelector('[data-act=play-line][data-i="'+t.dataset.line+'"]');if(bt)bt.click();return}
+  if(typeof cur!=='undefined'&&cur.playing){toast('Detén la escena para escuchar una frase suelta.');return}
+  say(t.dataset.say)
+});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wr-in'){e.preventDefault();const b=document.querySelector('[data-act=wr-check]');if(b)b.click();return}if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ci'){e.preventDefault();H.send()}if(e.key==='Enter'&&e.target.id==='ytq'){e.preventDefault();H['yt-search']()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!auto.on&&!lesS.on&&!cur.playing){stopAudio()}});
 tickFreeze();save();
