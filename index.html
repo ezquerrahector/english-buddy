@@ -73,6 +73,26 @@ ul{list-style:none;padding:0;display:grid;gap:10px}
 
 /* Tarjetas */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+
+.autocard{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;border-color:var(--tally)}
+.autocard .ic{width:44px;height:44px;border-radius:12px;background:var(--tally);color:var(--tally-ink);display:grid;place-items:center;flex:none}
+.autocard .ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.autocard b{display:block;font-size:1.02rem}.autocard small{color:var(--muted)}
+.aut{display:flex;flex-direction:column;gap:14px}
+.aut .now{background:#000;border:1px solid var(--line);border-radius:14px;padding:18px 16px;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.aut .now .en{font-size:1.45rem;line-height:1.3;font-weight:700;color:var(--sub)}
+.aut .now .es{color:var(--muted);font-size:.95rem}
+.aut .now .who{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--tally)}
+.aut .big{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:12px}
+.aut .big button{min-height:84px;border-radius:20px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-weight:800;font-size:1rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.aut .big button svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2}
+.aut .big .go{background:var(--tally);color:var(--tally-ink);border-color:var(--tally);min-height:104px}
+.aut .big .go svg{width:40px;height:40px;fill:currentColor;stroke:none}
+.wbar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.wbar i{display:block;height:100%;width:0;background:var(--good);animation:wb linear forwards}
+@keyframes wb{to{width:100%}}
+.aut .warn{border-left:3px solid var(--sub);padding:8px 12px;font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.wbar i{animation:none;width:100%}}
 .mi{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
 .mi .ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none}
 .mi.ok .ck{background:var(--good);border-color:var(--good);color:#06150d}
@@ -202,6 +222,7 @@ nav a[aria-current=page] svg{stroke:var(--tally)}
 </header>
 <main>
   <section id="v-hoy" class="view"></section>
+  <section id="v-auto" class="view"></section>
   <section id="v-escenas" class="view"></section>
   <section id="v-escena" class="view"></section>
   <section id="v-video" class="view"></section>
@@ -451,7 +472,7 @@ async function say(text,o={}){
   }
   return saySynth(text,{who,rate});
 }
-function stopAudio(){playTok++;sayTok++;haltAudio();cur.playing=false;cur.ix=-1;statusId++;setStatus(null);if(act){act.on=false;if(act.turn){const t=act.turn;act.turn=null;t.cancel&&t.cancel()}}}
+function stopAudio(){if(auto.on){auto.on=false;auto.tok++;auto.wait=0;keepOff()}playTok++;sayTok++;haltAudio();cur.playing=false;cur.ix=-1;statusId++;setStatus(null);if(act){act.on=false;if(act.turn){const t=act.turn;act.turn=null;t.cancel&&t.cancel()}}}
 
 /* ---- Voz: reconocer tu inglés ---- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
@@ -536,7 +557,7 @@ function vHoy(){
   ];
   const n=ms.filter(m=>m.ok).length;
   const fecha=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
-  return `${installCard()}<p class="eyebrow">${esc(fecha)}</p>
+  return `${installCard()}<a class="card autocard" href="#auto"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-5a2 2 0 012-1.4h7a2 2 0 012 1.4L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5"/></svg></span><span><b>Modo Auto</b><small>Solo audio: escucha y repite mientras manejas</small></span></a><p class="eyebrow">${esc(fecha)}</p>
   <h1 class="h1">${st>0?`Llevas ${st} ${st===1?'día seguido':'días seguidos'}.`:'Empieza tu racha hoy.'}</h1>
   <p class="lead">Inglés con humor: escenas para escuchar, hablar con un tutor y guardar las frases que quieres usar.</p>
   <p class="eyebrow">Tu nivel</p>
@@ -1012,8 +1033,85 @@ function vProgreso(){
   <div class="row" style="margin-top:24px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`;
 }
 
+
+/* ===== Modo Auto: solo audio, para practicar manejando ===== */
+const auto={on:false,id:0,i:0,wait:0,tok:0};
+let keepEl=null;
+function silentWav(){const n=48000,b=new Uint8Array(44+n),dv=new DataView(b.buffer);const w=(o,s)=>{for(let k=0;k<s.length;k++)b[o+k]=s.charCodeAt(k)};
+  w(0,'RIFF');dv.setUint32(4,36+n,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,8000,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);w(36,'data');dv.setUint32(40,n,true);b.fill(128,44);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function keepOn(){try{if(!keepEl){keepEl=new Audio(silentWav());keepEl.loop=true;keepEl.volume=1}keepEl.play().catch(()=>{})}catch(e){}
+  try{if(navigator.wakeLock&&!auto.wl)navigator.wakeLock.request('screen').then(l=>{auto.wl=l;l.addEventListener('release',()=>{auto.wl=null})}).catch(()=>{})}catch(e){}}
+function keepOff(){try{keepEl&&keepEl.pause()}catch(e){}try{auto.wl&&auto.wl.release()}catch(e){}auto.wl=null}
+function autoSc(){let sc=SCENES.find(s=>s.id===auto.id);if(!sc){sc=SCENES.find(s=>!S.done[s.id]&&s.lvl===S.level)||SCENES[0];auto.id=sc.id;auto.i=0}return sc}
+function msMeta(){
+  if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
+  const sc=autoSc(),L=sc.lines[auto.i]||sc.lines[0];
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:L.en,artist:sc.t,album:'English Buddy · Modo Auto',artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+    navigator.mediaSession.playbackState=auto.on?'playing':'paused'}catch(e){}
+}
+function msInit(){
+  if(!('mediaSession' in navigator))return;
+  const set=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};
+  set('play',()=>autoStart());set('pause',()=>autoStop());
+  set('nexttrack',()=>autoSkip(1));set('previoustrack',()=>autoSkip(-1));
+}
+const wordsOf=t=>String(t).trim().split(/\s+/).length;
+async function autoWait(tok,ms){auto.wait=ms;if(view==='auto')paintAuto();const t0=Date.now();while(Date.now()-t0<ms){if(!auto.on||tok!==auto.tok)return false;await sleep(120)}auto.wait=0;return true}
+function autoNext(){
+  const sc=autoSc();auto.i++;
+  if(auto.i>=sc.lines.length){S.done[sc.id]=true;save();
+    const ix=SCENES.findIndex(s=>s.id===sc.id);auto.id=SCENES[(ix+1)%SCENES.length].id;auto.i=0}
+}
+function autoRun(){
+  const tok=++auto.tok;
+  (async()=>{
+    while(auto.on&&tok===auto.tok){
+      const sc=autoSc(),L=sc.lines[auto.i];
+      msMeta();if(view==='auto')paintAuto();
+      const nx=sc.lines[auto.i+1]||(SCENES[(SCENES.findIndex(s=>s.id===sc.id)+1)%SCENES.length].lines[0]);
+      prefetch(nx,sc);
+      const ok=await say(L.en,{who:L.w,sc,e:L.e,rate:S.rate});
+      if(!auto.on||tok!==auto.tok)return;
+      if(!ok){autoStop();toast('No pude reproducir el audio. Revisa tu conexión.');return}
+      bump('lines');
+      if(S.autoPause!==false){const ok2=await autoWait(tok,1400+wordsOf(L.en)*520/S.rate);if(!ok2)return}
+      auto.wait=0;autoNext();
+    }
+  })();
+}
+function autoStart(){if(auto.on)return;autoSc();auto.on=true;keepOn();msMeta();autoRun();if(view==='auto')paintAuto()}
+function autoStop(){auto.on=false;auto.tok++;auto.wait=0;sayTok++;haltAudio();keepOff();setStatus(null);try{navigator.mediaSession&&(navigator.mediaSession.playbackState='paused')}catch(e){}if(view==='auto')paintAuto()}
+function autoSkip(d){
+  const sc=autoSc();
+  if(d>0){autoNext()}else{auto.i--;if(auto.i<0){const ix=SCENES.findIndex(s=>s.id===sc.id);const p=SCENES[(ix-1+SCENES.length)%SCENES.length];auto.id=p.id;auto.i=0}}
+  if(auto.on){sayTok++;haltAudio();autoRun()}else{msMeta();paintAuto()}
+}
+function vAuto(){
+  const sc=autoSc(),L=sc.lines[auto.i]||sc.lines[0];
+  const ic={play:'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',prev:'<svg viewBox="0 0 24 24"><path d="M19 5v14L8 12zM5 5v14"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></svg>'};
+  return `<div class="aut">
+  <p class="eyebrow">Modo Auto · solo audio</p>
+  <h1 class="h1">${auto.on?'Escucha y repite en voz alta.':'Listo para practicar sin mirar la pantalla.'}</h1>
+  <div class="now" aria-live="polite"><span class="who">${esc(sc.t)} · línea ${auto.i+1} de ${sc.lines.length}</span><span class="en">${esc(L.en)}</span><span class="es">${esc(L.es)}</span></div>
+  ${auto.wait?`<div class="wbar" aria-label="Tu turno para repetir"><i style="animation-duration:${auto.wait}ms"></i></div><p class="tip" style="margin:0">Tu turno: repite la frase en voz alta.</p>`:''}
+  <div class="big">
+    <button data-act="auto-prev" aria-label="Línea anterior">${ic.prev}Atrás</button>
+    <button class="go" data-act="auto-toggle" aria-label="${auto.on?'Pausar':'Empezar'}">${auto.on?ic.pause:ic.play}${auto.on?'Pausa':'Empezar'}</button>
+    <button data-act="auto-next" aria-label="Línea siguiente">${ic.next}Sigue</button>
+  </div>
+  <p class="eyebrow">Velocidad</p>
+  <div class="row" role="group" aria-label="Velocidad">${[0.8,1,1.2].map(r=>`<button class="chip" data-act="auto-rate" data-v="${r}" aria-pressed="${S.rate===r}">${r}×</button>`).join('')}
+    <button class="chip" data-act="auto-pause" aria-pressed="${S.autoPause!==false}">Pausa para repetir</button></div>
+  <p class="eyebrow">Escena</p>
+  <div class="row" role="group" aria-label="Escena">${SCENES.map(s=>`<button class="chip" data-act="auto-scene" data-v="${s.id}" aria-pressed="${auto.id===s.id}">${esc(s.t)}</button>`).join('')}</div>
+  <p class="warn">Por seguridad, deja la app corriendo antes de arrancar y no la toques mientras manejas. Usa los botones del volante (pausa, siguiente, anterior) o pídele al copiloto. El audio sale por las bocinas del coche por Bluetooth o USB. Android Auto no muestra esta app en su pantalla, porque solo admite apps nativas.</p>
+  </div>`;
+}
+function paintAuto(){const el=$('#v-auto');if(el&&view==='auto')el.innerHTML=vAuto()}
+
 /* ===== Enrutador ===== */
-const VIEWS={hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,progreso:vProgreso};
+const VIEWS={auto:vAuto,hoy:vHoy,escenas:vEscenas,escena:vEscena,video:vVideo,hablar:vHablar,frases:vFrases,progreso:vProgreso};
 function paint(){
   const el=$('#v-'+view);el.innerHTML=VIEWS[view]();
   if(view==='hablar')afterHablar();
@@ -1027,13 +1125,19 @@ function route(){
   if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:'listen',es:false,open:-1,res:{},playing:false,ix:-1}}
   view=v;
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
-  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&v==='auto')||(t==='escenas'&&(v==='escena'||v==='video'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   paint();window.scrollTo(0,0);
   if(view==='video'&&pendingSearch){const q=pendingSearch;pendingSearch='';ytSearch(q)}
 }
 
 /* ===== Acciones ===== */
 const H={
+  'auto-toggle'(){auto.on?autoStop():autoStart()},
+  'auto-prev'(){autoSkip(-1)},
+  'auto-next'(){autoSkip(1)},
+  'auto-rate'(b){S.rate=parseFloat(b.dataset.v);save();paintAuto()},
+  'auto-pause'(){S.autoPause=S.autoPause===false;save();paintAuto()},
+  'auto-scene'(b){const was=auto.on;auto.id=+b.dataset.v;auto.i=0;if(was){sayTok++;haltAudio();autoRun()}else{msMeta();paintAuto()}},
   lvl(b){S.level=b.dataset.v;save();paint()},
   flt(b){scF=b.dataset.v;paint()},
   mode(b){stopAudio();cur.mode=b.dataset.v;cur.res={};cur.open=-1;paint()},
@@ -1187,7 +1291,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(view==='hoy')paint()});
 window.addEventListener('appinstalled',()=>{installEv=null;S.noInstall=true;save();if(view==='hoy')paint();toast('App instalada.')});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
-route();
+msInit();route();
 })();
 
 </script>
