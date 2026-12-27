@@ -1318,7 +1318,7 @@ function vFrases(){
     top=`<div class="card" style="border-color:var(--good);display:grid;gap:10px"><b>¡Repaso terminado!</b><span>Repasaste ${n} ${n===1?'frase':'frases'} y ${ok===n?'las sabías todas':'sabías '+ok}. Quedó registrado en tu avance de hoy.</span><a class="btn" href="#leccion-${rt.id}" style="text-align:center">Siguiente lección: ${esc(rt.t)} →</a><a class="btn ghost" href="#hoy" style="text-align:center">Ir a Hoy</a></div>${due.length?`<p class="tip">Quedan ${due.length} por repasar de nuevo (las que fallaste vuelven pronto).</p><div class="row"><button class="btn sm" data-act="rev-start">Repasar de nuevo</button></div>`:''}`;
   }else{
     top=due.length?`<div class="card"><p>Tienes <b>${due.length}</b> ${due.length===1?'frase lista':'frases listas'} para repasar.</p><div class="row"><button class="btn pri" data-act="rev-start">Empezar repaso</button></div></div>`
-      :S.saved.length?`<div class="card"><p>Estás al día. Vuelve mañana para el siguiente repaso.</p><div class="row"><a class="btn sm" href="#leccion-${routeLes().id}">Ir a la siguiente lección</a></div></div>`:'';
+      :S.saved.length?`<div class="card"><p>Estás al día. Vuelve mañana para el siguiente repaso, o practica de nuevo ahora.</p><div class="row"><button class="btn sm" data-act="rev-all">Repasar todas otra vez (${S.saved.length})</button><a class="btn sm" href="#leccion-${routeLes().id}">Ir a la siguiente lección</a></div></div>`:'';
   }
   const list=S.saved.length?`<h2>Todas tus frases · ${S.saved.length}</h2><ul>${S.saved.map(c=>`<li><article class="card sv"><p class="sub"><span class="s">${esc(c.en)}</span></p><p class="es">${esc(c.es)}</p>${c.note?`<p class="tip" style="white-space:pre-line">${esc(c.note)}</p>`:''}<div class="acts"><button class="btn sm" data-act="say-card" data-i="${esc(c.id)}">${I.play} Escuchar</button><button class="btn sm ghost" data-act="del-card" data-i="${esc(c.id)}">Quitar</button></div></article></li>`).join('')}</ul>`
     :`<div class="card"><p>Aún no guardas frases.</p><p class="tip">En cualquier escena, toca «Desglose» y luego «Guardar frase». También puedes guardar las frases de series.</p><div class="row"><a class="btn pri" href="#escenas">Ir a las escenas</a></div></div>`;
@@ -1948,6 +1948,7 @@ const H={
   'del-card'(b){S.saved=S.saved.filter(x=>x.id!==b.dataset.i);save();paint()},
   'rev-start'(){rev={on:true,q:dueCards().map(c=>c.id),i:0,flip:false,ok:0,fin:null};paint()},
   'rev-exit'(){save();const n=rev.i;rev.on=false;rev.fin=n>0?{n,ok:rev.ok}:null;toast(n>0?'Avance guardado.':'Repaso cerrado.');paint()},
+  'rev-all'(){const q=S.saved.map(c=>c.id);for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}rev={on:true,q,i:0,flip:false,ok:0,fin:null};paint()},
   'rev-flip'(){rev.flip=true;paint()},
   'rev-ans'(b){
     const c=S.saved.find(x=>x.id===rev.q[rev.i]),ok=b.dataset.v==='1';
