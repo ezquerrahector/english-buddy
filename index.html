@@ -1139,7 +1139,7 @@ function vHoy(){
   <div class="row"><a class="chip" href="#lecciones">Lecciones</a><a class="chip" href="#dormir-${rt.id}">Modo dormido</a><a class="chip" href="#auto">Modo Auto (manejando)</a></div>
   <h2>Una escena para hoy</h2>
   <a class="card sc" href="#escena-${next.id}"><span class="slate-bar"></span><span class="in"><span class="meta"><span class="tag lv">${next.lvl}</span><span class="tag">${next.lines.length} líneas</span></span><h3>${esc(next.t)}</h3><p>${esc(next.blurb)}</p></span></a>
-  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 54</span></div>`;
+  <div class="caps"><span class="tag">${synth?'Voz de inglés lista':'Sin voz en este navegador'}</span><span class="tag">${SR?'Micrófono disponible':'Sin micrófono en este navegador'}</span><span class="tag">Versión 55</span></div>`;
 }
 
 function vEscenas(){
@@ -1924,7 +1924,7 @@ function vAjustes(){
     <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="reset">${resetArm?'Toca de nuevo para borrar todo':'Borrar mi progreso'}</button></div>`)}
   <p class="tip" style="margin-top:20px">Versión ${APPV}</p>`;
 }
-const APPV=54;
+const APPV=55;
 function sceneGuided(sc){
   const st=[],N=(t,b)=>st.push({k:'n',t,b:!!b}),E=(t,v,b)=>st.push({k:'e',t,v:v||'F',b:!!b}),P=ms=>st.push({k:'p',ms});
   const sp=[...new Set(sc.lines.map(l=>l.w))];
@@ -2133,9 +2133,10 @@ const PLC=[
 ['A1','I ___ from Mexico.',['am','is','are'],0],['A1','Do you ___ coffee?',['want','wants','wanting'],0],['A1','What time ___ it?',['is','are','do'],0],
 ['A2','Yesterday I ___ to the gym.',['go','went','going'],1],['A2','This phone is ___ than that one.',['cheaper','more cheap','cheapest'],0],['A2','She ___ long hair.',['have','has','is'],1],
 ['B1',"I've lived here ___ ten years.",['since','for','during'],1],['B1','If it rains, we ___ stay home.',['would','will','are'],1],['B1','You ___ rest. You look tired.',['should','must to','can to'],0],
-['B2','I wish I ___ more time.',['have','had','would have'],1],['B2','She said she ___ running late.',['is','was','has'],1],['B2','We need to ___ this issue before Friday.',['look into','look in at','watch at'],0]
+['B2','I wish I ___ more time.',['have','had','would have'],1],['B2','By the time we arrived, the movie ___ already started.',['has','had','have'],1],['B2','We need to ___ this issue before Friday.',['look into','look in at','watch at'],0]
 ];
-const plc={i:0,a:[]};
+const plc={i:0,a:[],o:[]};
+function plcOrd(){if(!plc.o[plc.i]){const a=PLC[plc.i][2].map((_,k)=>k);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}plc.o[plc.i]=a}return plc.o[plc.i]}
 function plcAns(k){plc.a[plc.i]=k;plc.i++;paint()}
 function plcResult(){
   const sc={};PLC.forEach((q,i)=>{sc[q[0]]=(sc[q[0]]||0)+(plc.a[i]===q[3]?1:0)});
@@ -2154,7 +2155,7 @@ function vNivel(){
   const q=PLC[plc.i];
   return `<p class="eyebrow">Prueba de nivel · ${plc.i+1} de ${PLC.length}</p><h1 class="h1">${esc(q[1])}</h1>
   <div class="lpr" aria-hidden="true"><i style="width:${Math.round(plc.i/PLC.length*100)}%"></i></div>
-  <ul>${q[2].map((o,k)=>`<li><button class="card" style="width:100%;text-align:left;font-size:1.05rem;font-weight:700;cursor:pointer" data-act="plc-ans" data-v="${k}">${esc(o)}</button></li>`).join('')}</ul>
+  <ul>${plcOrd().map(k=>`<li><button class="card" style="width:100%;text-align:left;font-size:1.05rem;font-weight:700;cursor:pointer" data-act="plc-ans" data-v="${k}">${esc(q[2][k])}</button></li>`).join('')}</ul>
   <p class="tip">Elige la opción correcta. Si no estás seguro, elige la que mejor te suene.</p>`;
 }
 /* ===== Enrutador ===== */
@@ -2182,7 +2183,7 @@ function route(){
   stopAudio();resetArm=false;delArm=0;rev.on=false;rev.fin=null;dr.on=false;dr.fin=null;wr.on=false;wr.fin=null;
   if(m){const id=+m[1];cur={id:SCENES.some(s=>s.id===id)?id:1,mode:cur.mode,es:cur.es,open:-1,res:{},playing:false,ix:-1}}
   if(lm){const L=lesById(lm[2]);lesS.id=L.id;lesS.sleep=lm[1]==='dormir';lesS.steps=lesSteps(L,lesS.sleep);lesS.i=0;lesS.cur=null;lesS.wait=0;lesS.prep=null;lesS.fin=false;try{lesPre(0)}catch(e){}}
-  if(v==='nivel'){plc.i=0;plc.a=[]}
+  if(v==='nivel'){plc.i=0;plc.a=[];plc.o=[]}
   view=v;
   document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>{const t=a.dataset.v;const on=t===v||(t==='hoy'&&v==='auto')||(t==='lecciones'&&(v==='lecciones'||v==='leccion'||v==='nivel'))||(t==='escenas'&&(v==='escena'||v==='video'))||(t==='frases'&&(v==='practica'||v==='escribir'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -2208,7 +2209,7 @@ const H={
   'les-save'(b){const L=lesById(lesS.id),p=L.ph[+b.dataset.v];if(p)addCard(p[0],p[1],'Lección '+L.lvl+'-'+L.n);paintLes()},
   'les-saveall'(){const L=lesById(lesS.id);let n=0;L.ph.forEach(p=>{if(!hasCard(p[0])){S.saved.push({id:p[0],en:p[0],es:p[1],note:'Lección '+L.lvl+'-'+L.n,box:0,next:today(),at:Date.now()});n++}});save();toast(n?n+' frases guardadas.':'Ya tenías todas guardadas.');paintLes()},
   'plc-ans'(b){plcAns(+b.dataset.v)},
-  'plc-restart'(){plc.i=0;plc.a=[];paint()},
+  'plc-restart'(){plc.i=0;plc.a=[];plc.o=[];paint()},
   'plc-apply'(b){const id=b.dataset.v;S.startAt=id;S.lvLes=id.split('-')[0];save();location.hash='#lecciones'},
   lvles(b){S.lvLes=b.dataset.v;save();paint()},
   'les-toggle'(){lesS.on?lesStop():lesStart()},
